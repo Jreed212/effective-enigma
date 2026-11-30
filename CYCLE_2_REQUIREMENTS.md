@@ -1,0 +1,10 @@
+# Cycle 2 rebuild
+Preserve Cycle 1 and all lifters. No production deployment until tested against a sanitized copy of the backup.
+## Training
+Three days, roughly 45–60 minutes, periodized main lifts with individualized earned progression. Target 2–3 RIR normally; selected performance sets 1–2 RIR, no routine failure. Final working set RIR only, optional, never default zero. Missing data is unknown, not failure. Main lifts adjust based on confirmed reps, load, effort and next week's intensity. Accessories use explicit rep targets and double progression, equipment-specific increments. Preserve planned recovery weeks. Provisional TMs squat 265, bench 245, trap bar 330, OHP 140; confirm before activation.
+## Exercise library
+Replace planks/crunches with loaded functional core: cable woodchop, suitcase carry, single-arm landmine press, single-leg RDL; rotate landmine rotations and medicine ball throws gradually. Gym equipment confirmed. Provide technique, common mistakes and verified demonstration links for every exercise. Track per-side reps, carry duration/distance and power movements separately. No automatic weight increases for explosive throws.
+## Data and UX
+Fresh warmups, blank actual reps and RIR, unchecked completion boxes; suggested weights distinct from confirmed actuals. Explicit finish, persistent draft, skip/reschedule workout and skip exercise. Completed/partial/skipped/missing distinct. No penalty for skipped sessions; resume from last actual performance. Edit history without duplication. Account/cycle scoped sync, preserve unsynced records, visible cloud confirmation, backups and safe archive. Never overwrite history on login. 
+## Release gates
+Test blank vs zero RIR, final-set entry, new session isolation, reload/resume, skip/reschedule, partial sessions, history edit, offline/reconnect, account isolation, duplicate handling, cycle archival and progression. Verify existing records unchanged. Test on phone before merging. Supabase SQL authentication currently blocked; do not assume cloud integration verified.
