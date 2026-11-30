@@ -8,7 +8,8 @@
 | Offline and account isolation | Browser tests passed offline reload, pending sync after a simulated network failure, automatic reconnect, recovery from a lost acknowledgment, account separation, and local recovery from a conflicting revision. The cloud transport was simulated. |
 | PostgreSQL | Isolated PGlite tests applied the schema and passed ownership checks, stale revision rejection, legacy data preservation, group membership checks, and exclusion of unconfirmed sets from group estimates. |
 | Supabase diagnosis | Read-only management SQL authenticated successfully and confirmed the existing tables. A recent log aggregate returned zero matching password/authentication messages in the queried window. The original app login and direct database connection were outside that verification. |
-| Remaining release checks | Hosted Supabase Auth and sync with two test accounts on an isolated project, plus a physical phone smoke test. An isolated hosted branch requires Supabase cost confirmation. |
+| Physical phone | The owner confirmed that a draft survived reopening and that main-lift warm-ups appeared after the update. |
+| Hosted Supabase | Passed actual email/password sign-in against an isolated free project, saving a finished workout in one browser and loading it from a fresh signed-in browser, isolation from a second account, and equality of 35 sanitized historical workouts before and after sync. The browser used the workspace HTTPS relay for live test API requests. |
 
 ## Repeat the automated checks
 
