@@ -59,6 +59,13 @@ function fixture() {
     await input('0:sets:0:done').check();
     await input('0:rir').selectOption('0');
     await select(2,'B');
+    // Uncalibrated lifts still have warm-up rows on a two-working-set day.
+    await select(1,'B');
+    assert.equal(await input('0:warmups:0:weight').inputValue(),'');
+    assert.equal(await input('0:warmups:1:done').isChecked(),false);
+    assert.equal(await input('0:sets:2:weight').count(),0);
+    assert.equal(await input('1:warmups:1:reps').inputValue(),'');
+    await select(2,'B');
     assert.equal(await input('0:sets:0:reps').inputValue(),'');
     await page.reload();
     // The tab and prior draft still exist after changing sessions and reloading.

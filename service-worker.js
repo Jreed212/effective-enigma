@@ -1,4 +1,4 @@
-const CACHE = 'strength-cycle-rebuild-2';
+const CACHE = 'strength-cycle-rebuild-3';
 const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
 const ASSETS = ['./', './cycle2-model.js', './cycle2-workout.js', './cycle2-cloud.js', './cycle2-library.js', './cloud.js', './cloud-config.js', './manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));

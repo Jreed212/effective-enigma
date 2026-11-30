@@ -19,14 +19,16 @@ function workingPlan() {
   return plan(S.week, S.workout).map(item => {
     const history = Cycle2.latest(p().logs, item.name, S.week, S.workout);
     const recommendation = Cycle2.recommend(item, history, p().cal[item.name]?.tm, S.week);
-    const load = recommendation.weight;
-    const ramps = item.type === 'main' && load > 45
-      ? (load >= 225 ? [[.40,8],[.60,4],[.78,2]] : [[.45,8],[.70,3]])
-      : [];
-    const warmups = ramps.map(([pct, reps]) => ({weight: Math.max(45, round5(load * pct)), reps}))
-      .filter((set, i, all) => set.weight < load && all.findIndex(other => other.weight === set.weight) === i);
-    return {...item, recommendation, warmups};
+    return {...item, recommendation, warmups: warmupPlan(item, recommendation.weight)};
   });
+}
+
+function warmupPlan(item, load) {
+  if (item.type !== 'main') return [];
+  const ramps = load >= 225 ? [[.40,8],[.60,4],[.78,2]] : [[.45,8],[.70,3]];
+  const suggested = ramps.map(([pct,reps]) => ({weight: Math.max(45, round5(load * pct)), reps}))
+    .filter((set, i, all) => set.weight < load && all.findIndex(other => other.weight === set.weight) === i);
+  return suggested.length ? suggested : ramps.map(([,reps]) => ({weight:'', reps}));
 }
 
 function workoutDraft() {
@@ -145,7 +147,9 @@ function renderCycleWorkout() {
     else editCurrentWorkout.onclick = () => editWorkout(existing.id);
     return;
   }
-  const items = draft?.plan || (saved?.legacy ? legacyPlan(S.week, S.workout, (draft || saved).legacy === 'patched') : workingPlan());
+  const baseItems = draft?.plan || (saved?.legacy ? legacyPlan(S.week, S.workout, saved.legacy === 'patched') : workingPlan());
+  const items = editingWorkout ? baseItems : baseItems.map(item => item.warmups?.length
+    ? item : {...item, warmups:warmupPlan(item,item.recommendation?.weight)});
   const date = p().schedule?.[draftKey()] || '';
   work.innerHTML = '<div class="card">' + (editingWorkout ? '<h2>Edit saved workout</h2>' :
     slotControls() +
@@ -162,7 +166,8 @@ function renderCycleWorkout() {
         (item.type === 'main' ? ' · Target ' + (S.week === 12 ? '1–2' : '2–3') + ' RIR' : '') + '</p>' +
         (suggestion.weight > 0 && !entry.skipped ? '<p><button class="btn" data-use-load="' + index + '">Use ' + suggestion.weight + ' lb for blank working sets</button></p>' : '') +
         '<label><input type="checkbox" data-entry="' + index + ':skipped" ' + (entry.skipped ? 'checked' : '') + '> Skip exercise</label>' +
-        (entry.skipped ? '' : ((item.warmups || []).length ? '<p><b>Warm-ups</b></p>' : '') +
+        (entry.skipped ? '' : ((item.warmups || []).length ? '<p><b>Warm-ups</b></p>' +
+          (item.warmups.every(ramp => !ramp.weight) ? '<p class="small muted">Use an easy load or rehearse the movement, then work up to your first working set.</p>' : '') : '') +
         (item.warmups || []).map((ramp, i) => setEntry(entry.warmups?.[i] || {}, item, ramp, index + ':warmups:' + i, i + 1, true)).join('') +
         '<p><b>Working sets</b></p>' +
         Array.from({length:item.sets}, (_, i) => setEntry(entry.sets?.[i] || {}, item, suggestion, index + ':sets:' + i, i + 1)).join('') +
