@@ -27,7 +27,7 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 .cycle-set input:not([type=checkbox]){min-width:0}
 @media(max-width:390px){.cycle-set{grid-template-columns:1.2rem minmax(0,1fr)}.cycle-check{grid-column:2}}
 </style></head><body><div class="wrap">
-<header><div><div class="brand">Strength Cycle</div><div class="muted">12-week strength beta</div></div><select id="who" style="max-width:220px"></select></header>
+<header><div><div class="brand">Strength Cycle</div><div class="muted">12-week strength program</div><div id="headerSync" class="small muted" role="status"></div></div><select id="who" style="max-width:220px"></select></header>
 <div class="tabs">
 <button data-tab="home">Home</button><button data-tab="work">Workout</button><button data-tab="progress">Progress</button><button data-tab="stats">Stats</button><button data-tab="dict">Dictionary</button><button data-tab="profile">Profile</button>
 </div>
@@ -35,7 +35,7 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 <input id="importFile" class="hidden" type="file" accept="application/json">
 <div id="techModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><div id="techTitle" class="big"></div><div id="techMeta" class="muted small"></div></div><button id="closeTech" class="xbtn">×</button></div><div id="techBody"></div></div></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script src="cloud-config.js"></script>
 <script src="cloud.js"></script>
 <script src="cycle2-model.js"></script>
@@ -72,7 +72,7 @@ const ex={
 function baseProfile(id,name){return{id,name,accountId:'acct-'+Math.random().toString(36).slice(2)+Date.now().toString(36),start:'',weight:'',waist:'',height:'',goal:'Strength',checkins:[],cal:{},logs:[],tmHistory:[],cycles:[],activeCycle:1,applied:{},group:null,active:null,revision:1,updatedAt:new Date().toISOString()}}
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('strength-cycle-v8')||'null')}catch{}
 if(!S){for(const k of OLD){try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o&&o.profiles){S={profiles:o.profiles.map((x,i)=>Object.assign(baseProfile(x.id||'p'+i,x.name||'Lifter '+(i+1)),{start:x.start||x.startDate||'',weight:x.weight||x.bodyWeight||'',waist:x.waist||'',height:x.height||'',goal:x.goal||'Strength',checkins:x.checkins||[],cal:x.cal||{},logs:x.logs||x.workoutLogs||[],tmHistory:x.tmHistory||[],applied:x.appliedBlocks||{},group:x.group||null,active:x.activeSession||null})),profileId:o.profileId||o.profiles[0].id,tab:'profile',week:o.week||1,workout:o.workout||'A'};break}}catch{}}}
-if(!S)S={profiles:[baseProfile('p1','Lifter 1'),baseProfile('p2','Lifter 2')],profileId:'p1',tab:'profile',week:1,workout:'A'};
+if(!S?.profiles?.length)S={profiles:[baseProfile('p1','Lifter 1'),baseProfile('p2','Lifter 2')],profileId:'p1',tab:'profile',week:1,workout:'A'};
 S.profiles.forEach(x=>{if(!Array.isArray(x.logs))x.logs=[];if(!Array.isArray(x.cycles))x.cycles=[];if(!x.activeCycle)x.activeCycle=(x.cycles.reduce((m,cy)=>Math.max(m,+(cy.number||cy.cycle_number)||0),0)||0)+1;if(!Array.isArray(x.checkins))x.checkins=[]});
 let cloudSession=null,cloudBusy=false,cloudMessage='';
 let groupHub={mine:[],available:[],requests:[],loaded:false,error:'',status:'',updatedAt:null};
@@ -105,7 +105,10 @@ function cloudAccountHtml(){
   if(cloudSession)return '<div class="card"><div class="row" style="justify-content:space-between"><div><b>Cloud Account</b><div class="small good">'+(cloudSession.user.email||'Signed in')+'</div></div><button class="btn" id="cloudSignOut">Sign Out</button><button class="btn" id="cloudRetry">Retry sync</button></div><p id="syncStatus" class="small muted">'+escapeHtml(cloudMessage||'Your profile, calibration, and workout history sync across devices.')+'</p></div>';
   return '<div class="card"><b>Cloud Account</b><p class="muted">Sign in on every device to use the same profile and workout history.</p><div class="grid2"><label>Email<input id="cloudEmail" type="email" autocomplete="email"></label><label>Password<input id="cloudPass" type="password" autocomplete="current-password"></label></div><div class="buttons" style="margin-top:10px"><button class="btn primary" id="cloudSignIn">Sign In</button><button class="btn" id="cloudSignUp">Create Account</button></div><p id="syncStatus" class="small muted">'+escapeHtml(cloudMessage||'')+'</p></div>';
 }
-function p(){return S.profiles.find(x=>x.id===S.profileId)||S.profiles[0]}
+function p(){
+ return S.profiles.find(x => x.id === S.profileId && (!x.id.startsWith('cloud-') || x.id === 'cloud-' + cloudSession?.user.id)) ||
+   S.profiles.find(x => !x.id.startsWith('cloud-'));
+}
 function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-')}
 function displayDateTime(v){return v?new Date(v).toLocaleString():'—'}
 function localDateKey(d=new Date()){const x=new Date(d),m=String(x.getMonth()+1).padStart(2,'0'),day=String(x.getDate()).padStart(2,'0');return x.getFullYear()+'-'+m+'-'+day}
@@ -177,7 +180,7 @@ function personalLiftStat(name){
  let current=0,currentDate='';
  for(const x of t){if(x.value>=current){current=x.value;currentDate=x.date}}
  const gain=start&&current?current-start:0,pct=start?gain/start*100:0;
- return{name,start,current,gain,pct,currentDate,timeline:t};
+ return{name,start,current,gain,pct,currentDate,timeline:t,latest:t.at(-1)?.value};
 }
 function bodySnapshot(){
  const cs=(p().checkins||[]).filter(x=>x.weight||x.waist).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -190,9 +193,10 @@ function signed(n,digits=0){if(!Number.isFinite(+n))return'—';const v=+n;retur
 function pctGain(start,current){return start&&current?((current-start)/start*100):0}
 async function loadGroupStats(groupId){
  if(!cloudSession||!groupId)return;
+ const uid = cloudSession.user.id;
  groupStatsState={groupId,rows:groupStatsState.rows||[],loading:true,error:''};renderStats();
- try{const rows=await window.StrengthCloud.groupStats(groupId);groupStatsState={groupId,rows,loading:false,error:''}}
- catch(e){console.error(e);groupStatsState={groupId,rows:[],loading:false,error:(e.message||'Could not load group stats')+(e.code?' · '+e.code:'')}}
+ try{const rows=await window.StrengthCloud.groupStats(groupId);if(cloudSession?.user.id!==uid||groupStatsState.groupId!==groupId)return;groupStatsState={groupId,rows,loading:false,error:''}}
+ catch(e){if(cloudSession?.user.id!==uid||groupStatsState.groupId!==groupId)return;console.error(e);groupStatsState={groupId,rows:[],loading:false,error:(e.message||'Could not load group stats')+(e.code?' · '+e.code:'')}}
  renderStats();
 }
 function groupStatsHtml(){
@@ -222,7 +226,7 @@ function renderStats(){
  const lifts=mainLifts.map(personalLiftStat),b=bodySnapshot(),logs=p().logs.filter(log => log.week > 0),archived=p().cycles||[];
  const count = status => new Set(logs.filter(log => status.includes(log.completionReason)).map(log => Cycle2.key(log.week,log.workout))).size;
  let h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">My Stats</h2><div class="small muted">Active Cycle '+(p().activeCycle||1)+'</div></div><button class="btn" id="archiveCycle">Finish Cycle & Start Next</button></div><p class="muted">Your scoreboard from Week 0 through today. Estimated maxes use the same e1RM formula as the program.</p><div class="grid2"><div class="history"><b>Completed workouts</b><div class="big">'+count(['completed','manual','timeout'])+'</div><div class="small muted">'+count(['partial'])+' partial · '+count(['skipped'])+' skipped</div></div><div class="history"><b>Calibration</b><div class="big">'+mainLifts.filter(l=>p().cal?.[l]?.e1rm).length+' / '+mainLifts.length+'</div><div class="small muted">Week 0 lifts completed</div></div></div></div>';
- h+='<div class="card"><h3>Lift Scoreboard</h3>'+lifts.map(x=>'<div class="history"><div class="row" style="justify-content:space-between"><div><b>'+escapeHtml(x.name)+'</b><div class="small muted">'+(x.currentDate?displayDate(x.currentDate):'No dated lift yet')+'</div></div><div style="text-align:right"><div class="big">'+(x.current?Math.round(x.current)+' lb':'—')+'</div><div class="small '+(x.gain>0?'good':'muted')+'">'+(x.start?signed(x.gain,0)+' lb · '+signed(x.pct,1)+'%':'Not calibrated')+'</div></div></div><details class="fold"><summary>Estimated max history</summary>'+(x.timeline.length?x.timeline.slice().reverse().map(v=>'<div class="row" style="justify-content:space-between"><span>'+displayDate(v.date)+' · '+v.source+'</span><b>'+Math.round(v.value)+' lb</b></div>').join(''):'<p class="muted">No history yet.</p>')+'</details></div>').join('')+'</div>';
+ h+='<div class="card"><h3>Lift Scoreboard</h3>'+lifts.map(x=>'<div class="history"><div class="row" style="justify-content:space-between"><div><b>'+escapeHtml(x.name)+'</b><div class="small muted">'+(x.currentDate?'Best '+displayDate(x.currentDate):'No dated lift yet')+'</div></div><div style="text-align:right"><div class="big">'+(x.current?Math.round(x.current)+' lb':'—')+'</div><div class="small '+(x.gain>0?'good':'muted')+'">'+(x.start?'Best change '+signed(x.gain,0)+' lb · '+signed(x.pct,1)+'%':'No baseline')+(x.latest?' · Latest '+Math.round(x.latest)+' lb':'')+'</div></div></div><details class="fold"><summary>Estimated max history</summary>'+(x.timeline.length?x.timeline.slice().reverse().map(v=>'<div class="row" style="justify-content:space-between"><span>'+displayDate(v.date)+' · '+v.source+'</span><b>'+Math.round(v.value)+' lb</b></div>').join(''):'<p class="muted">No history yet.</p>')+'</details></div>').join('')+'</div>';
  h+='<div class="card"><h3>Body Progress</h3><div class="grid2"><div class="history"><b>Body Weight</b><div class="big">'+(b.currentWeight?b.currentWeight+' lb':'—')+'</div><div class="small muted">'+(b.startWeight?'Start '+b.startWeight+' lb · '+signed(b.weightChange,1)+' lb · '+signed(b.weightPct,1)+'%':'Save body measurements in Profile to start tracking')+'</div></div><div class="history"><b>Waist</b><div class="big">'+(b.currentWaist?b.currentWaist+' in':'—')+'</div><div class="small muted">'+(b.startWaist?'Start '+b.startWaist+' in · '+signed(b.waistChange,1)+' in':'Save body measurements in Profile to start tracking')+'</div></div></div></div>';
  h+='<div class="card"><h3>Cycle History</h3>'+(archived.length?archived.slice().reverse().map(cy=>'<details class="fold"><summary>Cycle '+cy.number+' · '+displayDate(cy.startDate)+' → '+displayDate(cy.endDate)+'</summary><div class="small muted">'+((cy.logs?.length)||cy.summary?.workouts||0)+' workouts archived</div>'+mainLifts.map(l=>{const s=cy.summary?.lifts?.[l];return s?'<div class="row" style="justify-content:space-between"><span>'+l+'</span><b>'+Math.round(s.best||0)+' lb e1RM</b></div>':''}).join('')+'</details>').join(''):'<p class="muted">No completed cycles yet.</p>')+'</div>';
  h+=groupStatsHtml();
@@ -251,14 +255,14 @@ function nav(){
 function renderHome(){
  const x = p(), r = recovery(), c = mainLifts.filter(name => x.cal[name]?.tm > 0).length;
  const n = Cycle2.next(x.logs, x.schedule, localDateKey());
- const scheduled = Object.entries(x.schedule || {}).filter(([, date]) => date).sort((a,b) => a[1].localeCompare(b[1]));
+ const scheduled = Object.entries(x.schedule || {}).filter(([slot, date]) => date && !x.logs.some(log => Cycle2.key(log.week,log.workout) === slot)).sort((a,b) => a[1].localeCompare(b[1]));
  const drafts = Object.values(draftFor(x));
  home.innerHTML='<div class="card"><div class="muted">Recovery</div><div class="big '+r.cls+'">'+r.label+'</div><p>'+r.txt+'</p></div>'+
  '<div class="card"><h2>Next workout</h2>' +(n ? '<p>Week '+n.week+' · Workout '+n.w+'</p><button class="btn primary" id="openNext">Open workout</button>' : '<p>No workout due today.</p>')+
  (c<4 ? '<p>Training maxes confirmed for '+c+' of 4 main lifts.</p><button class="btn" id="openCalibration">Open calibration</button>' : '')+
  '</div>'+(drafts.length ? '<div class="card"><h2>Resume workout</h2>'+drafts.map(d => '<button class="btn" data-resume="'+d.week+'-'+d.workout+'">Week '+d.week+' · '+d.workout+'</button>').join(' ')+'</div>' : '')+
- (scheduled.length ? '<div class="card"><h2>Scheduled workouts</h2>'+scheduled.filter(([slot]) => !x.logs.some(log => Cycle2.key(log.week,log.workout) === slot)).map(([slot,date]) =>
- '<p>Week '+escapeHtml(slot.replace('-', ' · '))+' · '+displayDate(date)+'</p>').join('')+'</div>' : '');
+ (scheduled.length ? '<div class="card"><h2>Scheduled workouts</h2>'+scheduled.map(([slot,date]) =>
+ '<p><button class="btn" data-resume="'+escapeHtml(slot)+'">Week '+escapeHtml(slot.replace('-', ' · '))+' · '+displayDate(date)+'</button></p>').join('')+'</div>' : '');
  const open = (week, day) => {editingWorkout = null; S.week = week; S.workout = day; S.tab = 'work'; persist(); render();};
  if (n) openNext.onclick = () => open(n.week, n.w);
  if (c<4) openCalibration.onclick = () => open(0,'A');
@@ -280,20 +284,23 @@ function renderProfile(){
  document.querySelectorAll('[data-request-group]').forEach(b=>b.onclick=async()=>{try{await window.StrengthCloud.requestGroupJoin(b.dataset.requestGroup);cloudMessage='Join request sent.';await loadGroupHub(false);render()}catch(e){cloudMessage=e.message||'Could not request to join';render()}});
  document.querySelectorAll('[data-approve-request]').forEach(b=>b.onclick=async()=>{try{await window.StrengthCloud.respondGroupJoinRequest(b.dataset.approveRequest,true);await loadGroupHub(false);render()}catch(e){cloudMessage=e.message||'Could not approve request';render()}});
  document.querySelectorAll('[data-decline-request]').forEach(b=>b.onclick=async()=>{try{await window.StrengthCloud.respondGroupJoinRequest(b.dataset.declineRequest,false);await loadGroupHub(false);render()}catch(e){cloudMessage=e.message||'Could not decline request';render()}});
- exportP.onclick=()=>download(slug(x.name)+'-strength-cycle.json',{type:'profile',profile:x});exportA.onclick=()=>download('strength-cycle-backup.json',{type:'full',state:S});importP.onclick=()=>importFile.click();
+ exportP.onclick=()=>download(slug(x.name)+'-strength-cycle.json',{type:'profile',profile:x});exportA.onclick=()=>download('strength-cycle-backup.json',{type:'full',state:{...S,
+   profiles:S.profiles.filter(profile => !profile.id.startsWith('cloud-') || profile.id==='cloud-'+cloudSession?.user.id)}});importP.onclick=()=>importFile.click();
  if(document.getElementById('cloudSignIn'))cloudSignIn.onclick=()=>cloudLogin(cloudEmail.value.trim(),cloudPass.value,'signin');
  if(document.getElementById('cloudSignUp'))cloudSignUp.onclick=()=>cloudLogin(cloudEmail.value.trim(),cloudPass.value,'signup');
  if(document.getElementById('cloudSignOut'))cloudSignOut.onclick=cloudLogout;
+ if(cloudConflict) {
+   const recovery = document.createElement('button');
+   recovery.className = 'btn';
+   recovery.textContent = 'Keep local copy and load cloud';
+   recovery.onclick = resolveCloudConflict;
+   document.querySelector('#syncStatus')?.after(recovery);
+ }
  if(document.getElementById('cloudRetry'))cloudRetry.onclick=async()=>{
    if (cloudBusy) return;
    if (!cloudReady) await openCloudAccount();
    scheduleCloudSync();
  };
-}
-function renderCal(){
- cal.innerHTML='<div class="card"><h2>Week 0 Calibration</h2><p class="muted">Use one clean 2–5 rep set with about 1–2 reps still available. No failed reps.</p>'+
- mainLifts.map(l=>{const c=p().cal[l]||{};return'<div class="lift"><b>'+l+'</b><div class="grid3"><label>Weight<input data-cw="'+l+'" value="'+(c.weight||'')+'" inputmode="decimal"></label><label>Reps<input data-cr="'+l+'" value="'+(c.reps||'')+'" inputmode="numeric"></label><label>RIR<input data-ci="'+l+'" value="'+(c.rir??2)+'" inputmode="numeric"></label></div><div class="row" style="margin-top:8px"><button class="btn" data-cal="'+l+'">Calculate & Save</button>'+(c.tm?'<span class="pill">e1RM '+Math.round(c.e1rm)+' · TM '+c.tm+' lb</span>':'')+'</div></div>'}).join('')+'</div>';
- document.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{const l=b.dataset.cal,w=+document.querySelector('[data-cw="'+l+'"]').value,r=+document.querySelector('[data-cr="'+l+'"]').value,rir=document.querySelector('[data-ci="'+l+'"]').value;if(!w||!r)return alert('Enter weight and reps.');const e=e1rm(w,r);p().cal[l]={weight:w,reps:r,rir,e1rm:e,tm:trainingMax(e)};save();render()})
 }
 function calibrationSets(existing){
  const guide=[
@@ -315,31 +322,6 @@ function calibrationResult(sets){
  candidates.sort((a,b)=>b.e1rm-a.e1rm);
  return candidates[0];
 }
-function week0AuxPlan(){
- return [
-  {name:'Rope Triceps',sets:2,reps:'10–12'},
-  {name:'Overhead Rope Triceps Extension',sets:2,reps:'10–12'},
-  {name:'DB Curl',sets:2,reps:'10–12'},
-  {name:'Hammer Curl',sets:2,reps:'10–12'},
-  {name:'Lateral Raise',sets:2,reps:'12–15'},
-  {name:'Face Pull',sets:2,reps:'12–15'},
-  {name:'Plank',sets:2,reps:'30–45 sec'},
-  {name:'Cable Crunch',sets:2,reps:'10–15'}
- ];
-}
-function saveWeek0Aux(){
- const items=week0AuxPlan().map((it,ix)=>{
-  const sets=[];for(let si=0;si<it.sets;si++){const w=document.querySelector('[data-aux-w="'+ix+'-'+si+'"]')?.value||'',r=document.querySelector('[data-aux-r="'+ix+'-'+si+'"]')?.value||'';sets.push({weight:w,reps:r,done:!!(w||r),touched:!!(w||r)})}
-  return{name:it.name,type:'week0-aux',setsTarget:it.sets,repsTarget:it.reps,pct:0,sets,rir:document.querySelector('[data-aux-rir="'+ix+'"]')?.value||'',bestE1rm:0,pr:false};
- });
- const touched=items.some(it=>it.sets.some(s=>s.touched));if(!touched)return alert('Enter at least one set before saving.');
- const now=new Date().toISOString();
- p().logs.push({id:'w0aux'+Date.now(),cycleNumber:p().activeCycle||1,week:0,workout:'Aux',startedAt:now,endedAt:now,durationMinutes:0,completionReason:'manual',items});
- p().week0AuxLastSavedAt=now;
- save();
- cloudMessage=cloudSession?'Auxiliary session saved — syncing…':'Auxiliary session saved locally.';
- render();
-}
 function week0AuxHistoryHtml(){
  const logs=(p().logs||[]).filter(l=>+l.week===0&&l.workout==='Aux').slice().reverse();
  if(!logs.length)return '<div class="card"><h3>Week 0 Auxiliary History</h3><p class="muted">No saved auxiliary sessions yet.</p></div>';
@@ -355,49 +337,48 @@ function week0AuxHistoryHtml(){
    return '<details class="fold" open><summary>'+displayDateTime(l.endedAt||l.startedAt)+'</summary>'+rows+'</details>';
  }).join('')+'</div>';
 }
-function week0AuxHtml(){
- return '<div class="card"><h2>Optional Auxiliary / Recovery Session</h2><p class="muted">Use this between calibration days when you want to move without taking anything away from the remaining big lifts. Pick only what fits your time and how you feel. <b>You do not need to do every exercise.</b></p><div class="history"><b>Rules for today</b><div class="small muted">2 sets each · keep about 3–4 RIR · no grinding · stop anything that makes you feel less fresh for the remaining calibration lifts.</div></div>'+
- week0AuxPlan().map((it,ix)=>'<div class="lift"><div class="row" style="justify-content:space-between"><div><b>'+it.name+'</b><div class="small muted">'+it.sets+' × '+it.reps+' · optional</div></div><button class="btn" data-tech="'+it.name+'">ⓘ Technique</button></div>'+Array.from({length:it.sets},(_,si)=>'<div class="set"><b>'+(si+1)+'</b><input data-aux-w="'+ix+'-'+si+'" inputmode="decimal" placeholder="'+(it.name==='Plank'?'—':'lb')+'"><input data-aux-r="'+ix+'-'+si+'" inputmode="numeric" placeholder="'+(it.name==='Plank'?'sec':'reps')+'"><span class="small muted">RIR</span><span></span></div>').join('')+'<label>Effort<select data-aux-rir="'+ix+'"><option value="">—</option><option>3</option><option selected>4+</option></select></label></div>').join('')+
- '<div class="buttons"><button class="btn primary" id="saveWeek0Aux">Save Auxiliary Session</button></div>'+(p().week0AuxLastSavedAt?'<p class="good small">Last saved '+new Date(p().week0AuxLastSavedAt).toLocaleString()+'</p>':'')+'<p class="small muted">This is logged as Week 0 auxiliary work. It does not replace, complete, or change any of your four calibration lifts.</p></div>';
-}
 function renderWeek0(){
  let html='<div class="card"><div class="grid2"><label>Week<select id="wk"><option selected value="0">Week 0 · Calibration</option>'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">Week '+(i+1)+'</option>').join('')+'</select></label><div><div class="muted small">Purpose</div><div class="big">Find an honest starting point</div></div></div><p class="muted">The app gives you rep targets, not weights. Pick the weight your body is ready for today. Add weight gradually only while the reps stay clean. You do not have to reach the final set if an earlier heavy set gives us enough information.</p><div class="history"><b>What is RIR?</b><div class="small muted"><b>RIR = Reps In Reserve</b> — how many more clean reps you honestly think you could have done when the set ended. Example: RIR 2 means you stopped with about 2 good reps left. RIR 0 means you had no clean reps left.</div></div></div>';
  mainLifts.forEach(l=>{
   const q=p().cal[l]||{},sets=calibrationSets(q.ramp);
   html+='<div class="card"><div class="row" style="justify-content:space-between"><div><b>'+l+'</b><div class="small muted">You choose every weight</div></div><button class="btn" data-tech="'+l+'">ⓘ Technique</button></div>'+
   '<div class="small muted" style="margin:10px 0">Suggested rep path: <b>10 → 6 → 4 → 3 → optional 2–5</b>. Rest longer as the weight gets heavier. Stop before form breaks down.</div>'+
-  '<div class="lift"><div class="small muted" style="display:grid;grid-template-columns:32px 1.2fr .8fr .8fr .7fr 34px;gap:6px"><span>#</span><span>Guideline</span><span>Weight</span><span>Reps</span><span>RIR</span><span>✓</span></div>';
-  sets.forEach((rs,ri)=>{html+='<div style="display:grid;grid-template-columns:32px 1.2fr .8fr .8fr .7fr 34px;gap:6px;align-items:center;margin:8px 0"><b>'+(ri+1)+'</b><div><b class="small">'+rs.label+'</b><div class="small muted">'+rs.guide+'</div></div><input data-rw="'+l+'" data-ri="'+ri+'" value="'+(rs.weight||'')+'" inputmode="decimal" placeholder="lb"><input data-rr="'+l+'" data-ri="'+ri+'" value="'+(rs.reps??'')+'" inputmode="numeric" placeholder="reps"><select data-rir="'+l+'" data-ri="'+ri+'"><option value="">RIR</option>'+['0','1','2','3','4+'].map(v=>'<option value="'+v+'" '+(String(rs.rir)===v?'selected':'')+'>'+v+'</option>').join('')+'</select><input data-rd="'+l+'" data-ri="'+ri+'" type="checkbox" '+(rs.done?'checked':'')+'></div>'});
+  '<div class="lift"><div class="small muted" style="display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.85fr) minmax(0,.85fr) 36px;gap:6px"><span>#</span><span>Guideline</span><span>Weight</span><span>Reps</span><span>Done</span></div>';
+  sets.forEach((rs,ri)=>{html+='<div style="display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.85fr) minmax(0,.85fr) 36px;gap:6px;align-items:center;margin:8px 0"><b>'+(ri+1)+'</b><div><b class="small">'+rs.label+'</b><div class="small muted">'+rs.guide+'</div></div><input data-rw="'+l+'" data-ri="'+ri+'" value="'+(rs.weight||'')+'" inputmode="decimal" placeholder="lb"><input data-rr="'+l+'" data-ri="'+ri+'" value="'+(rs.reps??'')+'" inputmode="numeric" placeholder="reps"><input data-rd="'+l+'" data-ri="'+ri+'" type="checkbox" '+(rs.done?'checked':'')+'></div>'});
+  html+='<label>Final calibration set RIR (optional)<select data-cal-rir="'+l+'"><option value="">—</option>'+
+    ['0','1','2','3','4+'].map(value=>'<option '+(String(q.calibrationRir)===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label>';
   const result=calibrationResult(sets);
   html+='</div><div class="row" style="margin-top:10px"><button class="btn primary" data-cal="'+l+'">Use These Sets for Calibration</button>'+(q.tm?'<span class="pill good">Training Max '+q.tm+' lb</span>':result?'<span class="pill">Current best set: '+result.weight+' × '+result.reps+'</span>':'')+'</div>'+
   '<p class="small muted">We save every set. For the starting strength estimate, the app uses your strongest valid set in the 2–6 rep range, then applies the conservative Training Max reduction for the 12-week plan.</p></div>';
  });
- html+=week0AuxHtml();
  html+=week0AuxHistoryHtml();
  work.innerHTML=html;
  wk.onchange=()=>{S.week=+wk.value;save();render()};
- const auxSaveBtn=document.getElementById('saveWeek0Aux');if(auxSaveBtn)auxSaveBtn.addEventListener('click',saveWeek0Aux);
  document.querySelectorAll('[data-tech]').forEach(b=>b.onclick=()=>openTech(b.dataset.tech));
  document.querySelectorAll('[data-rw],[data-rr],[data-rir],[data-rd]').forEach(el=>{
    const handler=()=>{
-     const l=el.dataset.rw||el.dataset.rr||el.dataset.rir||el.dataset.rd,ri=+el.dataset.ri;
+     const l=el.dataset.rw||el.dataset.rr||el.dataset.rd,ri=+el.dataset.ri;
      const q=p().cal[l]=p().cal[l]||{};
      q.ramp=calibrationSets(q.ramp);
      const row=q.ramp[ri];
      if(el.dataset.rw!==undefined)row.weight=el.value;
      if(el.dataset.rr!==undefined)row.reps=el.value;
-     if(el.dataset.rir!==undefined)row.rir=el.value;
      if(el.dataset.rd!==undefined)row.done=el.checked;
      save();
    };
    el.addEventListener('input',handler);el.addEventListener('change',handler);
+ });
+ document.querySelectorAll('[data-cal-rir]').forEach(el=>el.onchange=()=>{
+   const lift=el.dataset.calRir;
+   (p().cal[lift] ||= {}).calibrationRir = el.value;
+   save();
  });
  document.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{
    const l=b.dataset.cal,q=p().cal[l]=p().cal[l]||{};
    q.ramp=calibrationSets(q.ramp);
    const best=calibrationResult(q.ramp);
    if(!best)return alert('Enter at least one clean set of 2–6 reps with a weight so the app can estimate your starting strength.');
-   q.weight=best.weight;q.reps=best.reps;q.rir=best.rir;q.e1rm=best.e1rm;q.tm=trainingMax(best.e1rm);q.calibrationSourceSet=best.index+1;q.completedAt=new Date().toISOString();
+   q.weight=best.weight;q.reps=best.reps;q.rir=Cycle2.effort(q.calibrationRir);q.e1rm=best.e1rm;q.tm=trainingMax(best.e1rm);q.calibrationSourceSet=best.index+1;q.completedAt=new Date().toISOString();
    save();render();
  })
 }
@@ -430,7 +411,7 @@ function exerciseArt(name){
  if(!m||!m.file)return '<div class="exercise-art" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div><b>Reference image pending</b><div class="small muted" style="margin-top:8px">We are only publishing images after license verification.</div></div></div><div class="credit">'+(m?.credit||'Image under review')+'</div>';
  return '<img class="exercise-art" loading="lazy" src="'+mediaUrl(m.file)+'" alt="'+name+' exercise reference photo"><div class="credit">'+m.credit+'</div>';
 }
-function openTech(name){const e=ex[name];if(!e)return;techTitle.textContent=name;techMeta.textContent=e.cat+' · '+e.eq;techBody.innerHTML='<div class="tech"><b>Setup & cues</b><ul><li>'+e.c.join('</li><li>')+'</li></ul><b>Common mistakes</b><ul><li>'+e.m.join('</li><li>')+'</li></ul><p><b>Muscles:</b> '+e.mus+'</p><p><b>Substitutes:</b> '+e.sub+'</p><div class="small muted" style="margin-top:12px">Scroll down for the visual reference.</div></div>'+demoLink(name)+exerciseArt(name);techModal.classList.remove('hidden')}
+function openTech(name){if(!Object.hasOwn(ex,name))return;const e=ex[name];techTitle.textContent=name;techMeta.textContent=e.cat+' · '+e.eq;techBody.innerHTML='<div class="tech"><b>Setup & cues</b><ul><li>'+e.c.join('</li><li>')+'</li></ul><b>Common mistakes</b><ul><li>'+e.m.join('</li><li>')+'</li></ul><p><b>Muscles:</b> '+e.mus+'</p><p><b>Substitutes:</b> '+e.sub+'</p><div class="small muted" style="margin-top:12px"></div></div>'+demoLink(name)+exerciseArt(name);techModal.classList.remove('hidden')}
 function renderDict(){dict.innerHTML='<div class="card"><h2>Exercise Dictionary</h2><p class="muted">Tap an exercise for the written technique first. Images are secondary references and appear below the instructions.</p></div>'+Object.keys(ex).sort().map(n=>'<div class="card"><div class="row" style="justify-content:space-between"><div><b>'+n+'</b><div class="small muted">'+ex[n].cat+' · '+ex[n].eq+'</div></div><button class="btn" data-dict="'+n+'">Technique</button></div></div>').join('');document.querySelectorAll('[data-dict]').forEach(b=>b.onclick=()=>openTech(b.dataset.dict))}
 function currentCycleSummary() {
  const profile = p();
@@ -486,7 +467,7 @@ importFile.onchange = async event => {
    const profiles = backup.type === 'profile' ? [backup.profile] : backup.type === 'full' ? backup.state?.profiles : null;
    if (!Array.isArray(profiles) || !profiles.length || profiles.some(x => !x || !Array.isArray(x.logs))) throw new Error('Invalid profile');
    const imports = profiles.map(source => {
-     const id = 'local-' + crypto.randomUUID();
+     const id = 'local-' + sessionId();
      const base = baseProfile(id, (source.name || 'Lifter') + ' (backup)');
      const restored = {...base,...source,id,name:base.name,accountId:base.accountId};
      delete restored.pendingSync;
@@ -502,7 +483,7 @@ importFile.onchange = async event => {
    alert('Could not import that backup.');
  }
 };
-function render(){nav();renderHome();renderProfile();renderCycleWorkout();renderProgress();renderStats();renderDict()}
+function render(){document.querySelector('#headerSync').textContent=cloudSession ? cloudMessage : 'Device storage';nav();renderHome();renderProfile();renderCycleWorkout();renderProgress();renderStats();renderDict()}
 who.onchange=e=>{editingWorkout=null;S.profileId=e.target.value;S.week=p().selection?.week??1;S.workout=p().selection?.workout??'A';persist();scheduleCloudSync();render()};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab!=='work')editingWorkout=null;S.tab=b.dataset.tab;persist();render()});
 closeTech.onclick=()=>techModal.classList.add('hidden');techModal.onclick=e=>{if(e.target===techModal)techModal.classList.add('hidden')};
@@ -510,7 +491,8 @@ installTechniqueLibrary();
 S.profiles.forEach(profile => {
  if (profile.active && !profile.active.plan) profile.active.legacy = Object.values(profile.active.items || {}).some(item => item.warmups || Object.values(item.sets || {}).some(set => 'rir' in set)) ? 'patched' : true;
 });
-if (p().id.startsWith('cloud-')) S.profileId = S.profiles.find(profile => !profile.id.startsWith('cloud-'))?.id || '';
+if (!S.profiles.some(profile => !profile.id.startsWith('cloud-'))) S.profiles.push(baseProfile('p1','Lifter 1'));
+if (S.profileId !== p().id) S.profileId = p().id;
 render();
 initCloudAuth();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));

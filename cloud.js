@@ -49,7 +49,7 @@ window.StrengthCloud = (() => {
       allRows('workout_logs', uid, ['started_at','id']),
       allRows('tm_history', uid, ['created_at','id']),
       allRows('program_cycles', uid, ['cycle_number']),
-      client.from('group_members').select('group_id,role,training_groups(id,name,join_code,owner_id)').eq('user_id',uid)
+      client.rpc('list_my_groups')
     ]);
     if (profile.error) throw profile.error;
     if (member.error) throw member.error;
@@ -69,7 +69,7 @@ async function groupStats(groupId){
   }
   async function createGroup(name,joinCode){
     const s=await session(); if(!s) throw new Error('Not signed in');
-    const {data,error}=await client.rpc('create_training_group',{p_name:name,p_join_code:joinCode});
+    const {data,error}=await client.rpc('cycle2_create_group',{p_name:name,p_code:joinCode});
     if(error) throw error;
     return {id:data,name,join_code:String(joinCode).toUpperCase(),owner_id:s.user.id};
   }
@@ -80,8 +80,8 @@ async function groupStats(groupId){
     return {id:gid,join_code:String(joinCode).toUpperCase()};
   }
   async function leaveGroup(groupId){
-    const s=await session(); if(!s) throw new Error('Not signed in'); const uid=s.user.id;
-    const {error}=await client.from('group_members').delete().eq('group_id',groupId).eq('user_id',uid);
+    const s=await session(); if(!s) throw new Error('Not signed in');
+    const {error}=await client.rpc('cycle2_leave_group',{p_group_id:groupId});
     if(error) throw error;
   }
 async function listMyGroups(){
@@ -139,7 +139,10 @@ async function listMyGroups(){
     });
     p.checkins=(cloud.checkins||[]).map(x=>({date:x.checkin_date,weight:x.body_weight??'',waist:x.waist??'',note:x.note||''}));
     p.tmHistory=(cloud.tmHistory||[]).filter(x=>(+x.cycle_number||1)===(+p.activeCycle||1)).map(x=>({date:x.created_at,afterWeek:x.after_week,changes:x.changes||[]}));
-    if(cloud.memberships?.length){const m=cloud.memberships[0],g=m.training_groups;if(g)p.group={id:g.id,name:g.name,code:g.join_code,role:m.role||'member'}}
+    if (cloud.memberships?.length) {
+      const group = cloud.memberships[0];
+      p.group = {id:group.group_id,name:group.group_name,code:group.join_code,role:group.role};
+    }
     const cycleNumbers = new Set([...p.cycles.map(c => c.number), p.activeCycle]);
     for (const log of cloud.logs || []) {
       const number = +log.cycle_number || 1;

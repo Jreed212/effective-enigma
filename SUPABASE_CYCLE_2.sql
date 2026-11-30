@@ -90,3 +90,38 @@ language sql stable security invoker set search_path = ''
 as $$ select * from strength_cycle_private.cycle2_group_results(p_group_id) $$;
 revoke all on function public.cycle2_group_results(uuid) from public;
 grant execute on function public.cycle2_group_results(uuid) to authenticated;
+
+create function strength_cycle_private.create_group(group_name text, code text)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare
+  owner uuid := auth.uid();
+  new_group uuid;
+begin
+  if owner is null or length(trim(group_name)) not between 1 and 80 or upper(code) !~ '^[A-Z0-9]{6}$' then
+    raise exception 'Invalid group name or code';
+  end if;
+  insert into public.training_groups(name,join_code,owner_id)
+    values (trim(group_name),upper(code),owner) returning id into new_group;
+  insert into public.group_members(group_id,user_id,role) values (new_group,owner,'owner');
+  return new_group;
+end
+$$;
+revoke all on function strength_cycle_private.create_group(text,text) from public;
+grant execute on function strength_cycle_private.create_group(text,text) to authenticated;
+create function public.cycle2_create_group(p_name text,p_code text)
+returns uuid language sql security invoker set search_path = ''
+as $$ select strength_cycle_private.create_group(p_name,p_code) $$;
+revoke all on function public.cycle2_create_group(text,text) from public;
+grant execute on function public.cycle2_create_group(text,text) to authenticated;
+
+create function strength_cycle_private.leave_group(target_group uuid)
+returns void language sql security definer set search_path = ''
+as $$ delete from public.group_members where group_id = target_group and user_id = auth.uid() $$;
+revoke all on function strength_cycle_private.leave_group(uuid) from public;
+grant execute on function strength_cycle_private.leave_group(uuid) to authenticated;
+create function public.cycle2_leave_group(p_group_id uuid)
+returns void language sql security invoker set search_path = ''
+as $$ select strength_cycle_private.leave_group(p_group_id) $$;
+revoke all on function public.cycle2_leave_group(uuid) from public;
+grant execute on function public.cycle2_leave_group(uuid) to authenticated;

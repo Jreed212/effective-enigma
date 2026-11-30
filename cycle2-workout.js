@@ -1,5 +1,7 @@
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
+const sessionId = () => typeof crypto.randomUUID === 'function' ? crypto.randomUUID() :
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 const draftKey = () => Cycle2.key(S.week, S.workout);
 let editingWorkout = null;
 
@@ -30,7 +32,7 @@ function workingPlan() {
 function workoutDraft() {
   const drafts = draftFor(p());
   const draft = drafts[draftKey()] ||= {
-    id: crypto.randomUUID(), week: S.week, workout: S.workout, startedAt: new Date().toISOString(), items: {}
+    id: sessionId(), week: S.week, workout: S.workout, startedAt: new Date().toISOString(), items: {}
   };
   // Old drafts used numeric exercise positions from the old rotation.
   if (!draft.plan) {
@@ -41,14 +43,17 @@ function workoutDraft() {
 
 function finishWorkout(skip) {
   const profile = p();
+  const saved = draftFor(profile)[draftKey()];
+  if (!skip && !editingWorkout && !saved) return alert('Confirm at least one working set before finishing, or skip the workout.');
   const draft = editingWorkout || workoutDraft();
+  const previous = profile.logs.find(log => log.id === draft.id);
   const items = draft.plan.map((item, index) => {
     const entry = draft.items[index] || {};
     const {recommendation, warmups: rampPlan, ...target} = item;
     const sets = Array.from({length: item.sets}, (_, i) => entry.sets?.[i] || {});
-    const rir = entry.skipped || item.unit === 'throws per side' || !Cycle2.confirmed(sets.at(-1), item, true)
+    const rir = entry.skipped || item.unit === 'throws per side' || !sets.some(set => Cycle2.confirmed(set, item, true))
       ? null : Cycle2.effort(entry.rir) === null ? null : entry.rir;
-    return {...target, setsTarget: item.sets, repsTarget: item.reps, sets, rir,
+    return {...previous?.items?.[index], ...target, setsTarget: item.sets, repsTarget: item.reps, sets, rir,
       skipped: !!entry.skipped, warmups: Object.values(entry.warmups || {})};
   });
   const status = skip ? 'skipped' : Cycle2.classify(items);
@@ -73,10 +78,10 @@ function editWorkout(id) {
   const log = p().logs.find(entry => entry.id === id);
   if (!log || log.completionReason === 'skipped') return;
   editingWorkout = {id, week: log.week, workout: log.workout, startedAt: log.startedAt,
-    plan: log.items.map(item => ({name:item.name, type:item.type, sets:item.sets.length,
+    plan: log.items.map(item => ({name:item.name, type:item.type, sets:(item.sets || []).length,
       reps:item.repsTarget, pct:item.pct, unit:item.unit, warmups: item.warmups || []})),
     items: Object.fromEntries(log.items.map((item, i) => [i, {...structuredClone(item),
-      sets:item.sets.map(set => ({...set, done: log.format === 2 ? !!set.done : Cycle2.confirmed(set, item, false)}))}]))};
+      sets:(item.sets || []).map(set => ({...set, done: log.format === 2 ? !!set.done : Cycle2.confirmed(set, item, false)}))}]))};
   S.week = log.week;
   S.workout = log.workout;
   S.tab = 'work';
@@ -99,8 +104,25 @@ function setEntry(set, item, suggestion, path, index, warmup = false) {
     (set.done ? 'checked' : '') + '> Done</label></div>';
 }
 
+function slotControls() {
+  return '<div class="grid2"><label>Week<select id="cycleWeek"><option value="0">Week 0 · Calibration</option>' +
+    Array.from({length:12}, (_, i) => '<option value="' + (i + 1) + '"' + (S.week === i + 1 ? ' selected' : '') + '>Week ' + (i + 1) + '</option>').join('') +
+    '</select></label><label>Workout<select id="cycleDay">' + Cycle2.days.map(day =>
+      '<option' + (day === S.workout ? ' selected' : '') + '>' + day + '</option>').join('') + '</select></label></div>' ;
+}
+function bindSlotControls() {
+  const select = () => {
+    S.week = +cycleWeek.value;
+    S.workout = cycleDay.value;
+    p().selection = {week:S.week,workout:S.workout};
+    persist();
+    render();
+  };
+  cycleWeek.onchange = cycleDay.onchange = select;
+}
+
 function renderCycleWorkout() {
-  if (+S.week === 0) {
+  if (+S.week === 0 && !editingWorkout) {
     renderWeek0();
     renderProvisionalMaxes();
     return;
@@ -109,21 +131,15 @@ function renderCycleWorkout() {
   const draft = editingWorkout || saved;
   const existing = !editingWorkout && p().logs.find(log => +log.week === +S.week && log.workout === S.workout);
   if (existing) {
-    work.innerHTML = '<div class="card"><h2>Week ' + S.week + ' · Workout ' + escapeHtml(S.workout) + '</h2>' +
+    work.innerHTML = '<div class="card">' + slotControls() +
       '<p>' + (Cycle2.statuses[existing.completionReason] || 'Historical') + '</p>' +
-      '<button class="btn" id="otherWorkout">Choose another workout</button>' +
       (existing.completionReason === 'skipped' ? '<button class="btn" id="reopenWorkout">Reopen skipped workout</button>' :
         '<button class="btn" id="editCurrentWorkout">Edit saved workout</button>') + '</div>';
-    otherWorkout.onclick = () => {
-      const next = Cycle2.next(p().logs, p().schedule, localDateKey());
-      S.week = next?.week ?? 0;
-      S.workout = next?.w ?? 'A';
-      render();
-    };
+    bindSlotControls();
     if (existing.completionReason === 'skipped') reopenWorkout.onclick = () => {
       const reopened = p().skippedDrafts?.[existing.id];
       const newDraft = reopened || {id:existing.id,week:S.week,workout:S.workout,startedAt:new Date().toISOString(),items:{}};
-      editingWorkout = {...newDraft, plan:newDraft.plan || workingPlan()};
+      editingWorkout = {...structuredClone(newDraft), plan:newDraft.plan || workingPlan()};
       render();
     };
     else editCurrentWorkout.onclick = () => editWorkout(existing.id);
@@ -132,10 +148,7 @@ function renderCycleWorkout() {
   const items = draft?.plan || (saved?.legacy ? legacyPlan(S.week, S.workout, (draft || saved).legacy === 'patched') : workingPlan());
   const date = p().schedule?.[draftKey()] || '';
   work.innerHTML = '<div class="card">' + (editingWorkout ? '<h2>Edit saved workout</h2>' :
-    '<div class="grid2"><label>Week<select id="cycleWeek"><option value="0">Week 0 · Calibration</option>' +
-    Array.from({length:12}, (_, i) => '<option value="' + (i + 1) + '"' + (S.week === i + 1 ? ' selected' : '') + '>Week ' + (i + 1) + '</option>').join('') +
-    '</select></label><label>Workout<select id="cycleDay">' + Cycle2.days.map(day =>
-      '<option' + (day === S.workout ? ' selected' : '') + '>' + day + '</option>').join('') + '</select></label></div>' +
+    slotControls() +
     '<p>' + (saved ? 'Draft saved on this device' : 'Enter actuals and check Done for each working set.') + '</p>' +
     '<label>Reschedule to <input id="cycleDate" type="date" value="' + escapeHtml(date) + '"></label>' +
     '<button class="btn" id="moveWorkout">Save date</button>') + '</div>' +
@@ -147,6 +160,7 @@ function renderCycleWorkout() {
         (item.unit ? ' ' + item.unit : ' reps') + (suggestion.weight != null && suggestion.weight !== '' ? ' · Suggested ' + suggestion.weight + ' lb' : '') +
         '</p><p class="small muted">' + (suggestion.note || '') +
         (item.type === 'main' ? ' · Target ' + (S.week === 12 ? '1–2' : '2–3') + ' RIR' : '') + '</p>' +
+        (suggestion.weight > 0 && !entry.skipped ? '<p><button class="btn" data-use-load="' + index + '">Use ' + suggestion.weight + ' lb for blank working sets</button></p>' : '') +
         '<label><input type="checkbox" data-entry="' + index + ':skipped" ' + (entry.skipped ? 'checked' : '') + '> Skip exercise</label>' +
         (entry.skipped ? '' : ((item.warmups || []).length ? '<p><b>Warm-ups</b></p>' : '') +
         (item.warmups || []).map((ramp, i) => setEntry(entry.warmups?.[i] || {}, item, ramp, index + ':warmups:' + i, i + 1, true)).join('') +
@@ -171,14 +185,25 @@ function renderCycleWorkout() {
     if (!editingWorkout) save();
     if (group === 'skipped') renderCycleWorkout();
   }));
+  work.querySelectorAll('[data-use-load]').forEach(button => button.onclick = () => {
+    const index = Number(button.dataset.useLoad);
+    const item = items[index];
+    const entry = (workoutDraft().items[index] ||= {});
+    entry.sets ||= {};
+    for (let i = 0; i < item.sets; i++) {
+      const set = (entry.sets[i] ||= {});
+      if (set.weight == null || set.weight === '') set.weight = String(item.recommendation.weight);
+    }
+    save();
+    renderCycleWorkout();
+  });
   work.querySelectorAll('[data-tech]').forEach(button => button.onclick = () => openTech(button.dataset.tech));
   work.querySelector('#finishWorkout').onclick = () => finishWorkout(false);
   if (editingWorkout) {
     cancelEdit.onclick = () => { editingWorkout = null; S.tab = 'progress'; render(); };
     return;
   }
-  const select = () => {S.week = +cycleWeek.value; S.workout = cycleDay.value; persist(); render();};
-  cycleWeek.onchange = cycleDay.onchange = select;
+  bindSlotControls();
   moveWorkout.onclick = () => {
     (p().schedule ||= {})[draftKey()] = cycleDate.value;
     save();
