@@ -184,7 +184,7 @@ function e1rm(w,r){return w*(1+r/30)}
 function round5(n){return Math.round(n/5)*5}
 function trainingMax(v){return round5(v*.90)}
 function workWt(lift,pct){const c=p().cal[lift];return c?round5((+c.tm||0)*pct):0}
-function rirNum(v){if(v==='4+')return 4;const n=+v;return Number.isFinite(n)?n:null}
+function rirNum(v){if(v==='4+')return 4;if(v==null||String(v).trim()==='')return null;const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=4?n:null}
 function blockFor(week){return week<=4?1:week<=8?2:3}
 function rotation(week,w){
  const b=blockFor(week);
@@ -373,7 +373,7 @@ function finish(reason='manual'){
  const touched=items.reduce((n,it)=>n+it.sets.filter(s=>s.touched||s.done).length,0);if(!touched&&reason==='timeout'){p().active=null;save();return}
  p().logs.push({id:a.id,cycleNumber:p().activeCycle||1,week:a.week,workout:a.workout,startedAt:a.startedAt,endedAt:end,durationMinutes:Math.max(0,Math.round((new Date(end)-new Date(a.startedAt))/60000)),completionReason:reason,cycleNumber:+(p().activeCycle||1),items});p().active=null;save();S.tab='log';render()
 }
-function autoExpire(){const a=p().active;if(a&&(Date.now()-new Date(a.lastActivityAt))/60000>=15)finish('timeout')}
+function autoExpire(){/* Inactivity must not finalize a workout. Keep the draft until explicit completion. */}
 function calibrationSets(existing){
  const guide=[
   {label:'Easy warm-up',guide:'10 easy reps',targetReps:10},
