@@ -1,5 +1,5 @@
-// Public Supabase client configuration.
+// Set these to an isolated Supabase test project after loading a sanitized backup.
 window.CLOUD_CONFIG = {
-  supabaseUrl: 'https://etvqnzrejjrwraqrkmrz.supabase.co',
-  supabaseAnonKey: 'sb_publishable_akzGCO2cbXaAae6NxG8sIQ_3QKQJvZ7'
+  supabaseUrl: '',
+  supabaseAnonKey: ''
 };

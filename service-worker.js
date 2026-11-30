@@ -1,5 +1,12 @@
-const CACHE='strength-cycle-v46';
-const ASSETS=['./manifest.webmanifest','./warmups.js','./exercise-rotation-patch.js','./ux-fixes.js'];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)))});
-self.addEventListener('activate',e=>{e.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()]))});
-self.addEventListener('fetch',e=>{const req=e.request;if(req.mode==='navigate'||new URL(req.url).pathname.endsWith('/index.html')){e.respondWith(fetch(req,{cache:'no-store'}).then(async r=>{const text=await r.text();const injected=text.replace('</body>','<script src="warmups.js?v=46"></script><script src="exercise-rotation-patch.js?v=46"></script><script src="ux-fixes.js?v=46"></script></body>');const out=new Response(injected,{status:r.status,statusText:r.statusText,headers:r.headers});const copy=out.clone();caches.open(CACHE).then(c=>c.put('./',copy));return out}).catch(()=>caches.match('./')));return}e.respondWith(fetch(req,{cache:'no-store'}).catch(()=>caches.match(req)))});
+const CACHE = 'strength-cycle-rebuild-1';
+const ASSETS = ['./', './cycle2-model.js', './cycle2-workout.js', './cycle2-cloud.js', './cycle2-library.js', './cloud.js', './cloud-config.js', './manifest.webmanifest'];
+self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
+self.addEventListener('activate', event => event.waitUntil(
+  caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('strength-cycle-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())
+));
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(fetch(request).catch(() => caches.match(request).then(result => result ||
+    (request.mode === 'navigate' ? caches.match('./') : Response.error()))));
+});
