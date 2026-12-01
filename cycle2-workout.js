@@ -98,8 +98,8 @@ function setEntry(set, item, suggestion, path, index, warmup = false) {
   const carry = item.unit === 'seconds per side';
   const unit = carry ? 'seconds' : item.unit === 'throws per side' ? 'throws' : 'reps';
   return '<div class="cycle-set"><b>' + (warmup ? 'W' : '') + index + '</b><div class="cycle-fields">' +
-    input('weight', 'lb', 'decimal', suggestion.weight !== '' && suggestion.weight != null ? 'Suggested ' + suggestion.weight + ' lb' : '') +
-    input('reps', paired ? 'Left ' + unit : unit, 'numeric', warmup ? 'Suggested ' + suggestion.reps : '') +
+    input('weight', 'lb', 'decimal', suggestion.weight !== '' && suggestion.weight != null ? suggestion.weight + ' lb' : '') +
+    input('reps', paired ? 'Left ' + unit : unit, 'numeric', warmup ? suggestion.reps + ' reps' : '') +
     (paired ? input('right', 'Right ' + unit, 'numeric') : '') +
     (carry ? input('distance', 'Left feet', 'decimal') + input('rightDistance', 'Right feet', 'decimal') : '') +
     '</div><label class="cycle-check"><input type="checkbox" data-entry="' + path + ':done" ' +
@@ -161,7 +161,7 @@ function renderCycleWorkout() {
       const suggestion = item.recommendation || {};
       return '<div class="card"><div class="row"><b>' + escapeHtml(item.name) + '</b><button class="btn" data-tech="' +
         escapeHtml(item.name) + '">Technique</button></div><p>' + item.sets + ' × ' + escapeHtml(item.reps) +
-        (item.unit ? ' ' + item.unit : ' reps') + (suggestion.weight != null && suggestion.weight !== '' ? ' · Suggested ' + suggestion.weight + ' lb' : '') +
+        (item.unit ? ' ' + item.unit : ' reps') + (suggestion.weight != null && suggestion.weight !== '' ? ' · <strong>' + suggestion.weight + ' lb</strong>' : '') +
         '</p><p class="small muted">' + (suggestion.note || '') +
         (item.type === 'main' ? ' · Target ' + (S.week === 12 ? '1–2' : '2–3') + ' RIR' : '') + '</p>' +
         (suggestion.weight > 0 && !entry.skipped ? '<p><button class="btn" data-use-load="' + index + '">Use ' + suggestion.weight + ' lb for blank working sets</button></p>' : '') +
