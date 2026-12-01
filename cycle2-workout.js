@@ -15,10 +15,15 @@ function draftFor(profile) {
   return profile.drafts;
 }
 
+function accessoryCarryover(item) {
+  const history = Cycle2.latest(p().logs, item.name, S.week, S.workout);
+  return history ? Cycle2.recommend(item, history, null, S.week) : Cycle2.archivedAccessory(item, p().cycles);
+}
+
 function workingPlan() {
   return plan(S.week, S.workout).map(item => {
     const history = Cycle2.latest(p().logs, item.name, S.week, S.workout);
-    const recommendation = Cycle2.recommend(item, history, p().cal[item.name]?.tm, S.week);
+    const recommendation = (!history && Cycle2.archivedAccessory(item, p().cycles)) || Cycle2.recommend(item, history, p().cal[item.name]?.tm, S.week);
     return {...item, recommendation, warmups: warmupPlan(item, recommendation.weight)};
   });
 }
@@ -149,8 +154,11 @@ function renderCycleWorkout() {
     return;
   }
   const baseItems = draft?.plan || (saved?.legacy ? legacyPlan(S.week, S.workout, saved.legacy === 'patched') : workingPlan());
-  const items = editingWorkout ? baseItems : baseItems.map(item => item.warmups?.length
-    ? item : {...item, warmups:warmupPlan(item,item.recommendation?.weight)});
+  const items = editingWorkout ? baseItems : baseItems.map(item => {
+    const recommendation = item.type !== 'main' && !(item.recommendation?.weight > 0)
+      ? accessoryCarryover(item) || item.recommendation : item.recommendation;
+    return {...item, recommendation, warmups:item.warmups?.length ? item.warmups : warmupPlan(item,recommendation?.weight)};
+  });
   const date = p().schedule?.[draftKey()] || '';
   work.innerHTML = '<div class="card">' + (editingWorkout ? '<h2>Edit saved workout</h2>' :
     slotControls() +

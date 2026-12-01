@@ -24,6 +24,18 @@ const Cycle2 = (() => {
     }
     return null;
   }
+  function archivedAccessory(item, cycles) {
+    if (item.type === 'main' || item.unit === 'throws per side') return null;
+    const logs = (cycles || []).flatMap(cycle => cycle.logs || []);
+    for (const log of logs.sort((a,b) => Date.parse(b.endedAt) - Date.parse(a.endedAt))) {
+      if (log.completionReason === 'skipped') continue;
+      const prior = log.items?.find(entry => entry.name === item.name && !entry.skipped);
+      if (!prior) continue;
+      const sets = (prior.sets || []).filter(set => set.done !== false && confirmed(set,item,log.format === 2) && positive(set.weight));
+      if (sets.length) return {weight:Math.min(...sets.map(set => Number(set.weight))),note:'Last confirmed load from your previous cycle'};
+    }
+    return null;
+  }
   function recommend(item, history, tm, week) {
     const recovery = week === 8;
     const round = value => Math.round(value / 5) * 5;
@@ -75,6 +87,6 @@ const Cycle2 = (() => {
     }
     return null;
   }
-  return {days, key, statuses, confirmed, effort, latest, recommend, classify, next};
+  return {days, key, statuses, confirmed, effort, latest, archivedAccessory, recommend, classify, next};
 })();
 if (typeof module !== 'undefined') module.exports = Cycle2;
