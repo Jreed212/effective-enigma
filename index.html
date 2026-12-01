@@ -26,6 +26,7 @@ details.fold{background:#15171b;border:1px solid #2b2f35;border-radius:12px;padd
 input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 .cycle-set input:not([type=checkbox]){min-width:0}
 @media(max-width:390px){.cycle-set{grid-template-columns:1.2rem minmax(0,1fr)}.cycle-check{grid-column:2}}
+.cycle-target{grid-column:1/-1;font-weight:750;margin:0}
 </style></head><body><div class="wrap">
 <header><div><div class="brand">Strength Cycle</div><div class="muted">12-week strength program</div><div id="headerSync" class="small muted" role="status"></div></div><select id="who" style="max-width:220px"></select></header>
 <div class="tabs">
@@ -41,7 +42,7 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 <script src="cycle2-model.js"></script>
 <script src="cycle2-library.js"></script>
 <script src="cycle2-cloud.js"></script>
-<script src="cycle2-workout.js"></script>
+<script src="cycle2-workout.js?v=5"></script>
 <script>
 const KEY='strength-cycle-rebuild-v1';
 const OLD=['strength-cycle-standalone-v1','strength-cycle-live-v1'];

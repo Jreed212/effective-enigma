@@ -91,15 +91,16 @@ function editWorkout(id) {
 }
 
 function setEntry(set, item, suggestion, path, index, warmup = false) {
-  const input = (field, title, mode, hint = '') => '<input data-entry="' + path + ':' + field +
+  const target = [suggestion.weight > 0 ? suggestion.weight + ' lb' : '', warmup && suggestion.reps ? suggestion.reps + ' reps' : ''].filter(Boolean).join(' × ');
+  const input = (field, title, mode) => '<input data-entry="' + path + ':' + field +
     '" aria-label="' + escapeHtml(title + ', set ' + index) + '" inputmode="' + mode + '" value="' +
-    escapeHtml(set[field]) + '" placeholder="' + escapeHtml(hint || title) + '">';
+    escapeHtml(set[field]) + '" placeholder="' + escapeHtml(title) + '">';
   const paired = ['per side', 'seconds per side', 'throws per side'].includes(item.unit);
   const carry = item.unit === 'seconds per side';
   const unit = carry ? 'seconds' : item.unit === 'throws per side' ? 'throws' : 'reps';
-  return '<div class="cycle-set"><b>' + (warmup ? 'W' : '') + index + '</b><div class="cycle-fields">' +
-    input('weight', 'lb', 'decimal', suggestion.weight !== '' && suggestion.weight != null ? suggestion.weight + ' lb' : '') +
-    input('reps', paired ? 'Left ' + unit : unit, 'numeric', warmup ? suggestion.reps + ' reps' : '') +
+  return '<div class="cycle-set">' + (target ? '<p class="cycle-target">Target ' + escapeHtml(target) + '</p>' : '') + '<b>' + (warmup ? 'W' : '') + index + '</b><div class="cycle-fields">' +
+    input('weight', 'lb', 'decimal') +
+    input('reps', paired ? 'Left ' + unit : unit, 'numeric') +
     (paired ? input('right', 'Right ' + unit, 'numeric') : '') +
     (carry ? input('distance', 'Left feet', 'decimal') + input('rightDistance', 'Right feet', 'decimal') : '') +
     '</div><label class="cycle-check"><input type="checkbox" data-entry="' + path + ':done" ' +
