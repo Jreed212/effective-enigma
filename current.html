@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1012"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><title>Strength Cycle · Current build</title>
+<style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f5f5f5;background:#0c0d0f}
+*{box-sizing:border-box}body{margin:0;background:#0c0d0f}.wrap{max-width:900px;margin:auto;padding:16px 14px 90px}
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.brand{font-size:28px;font-weight:900}.muted{color:#9ca1a9}.small{font-size:12px}.big{font-size:22px;font-weight:850}
+.card{background:#17191d;border:1px solid #2b2e34;border-radius:16px;padding:15px;margin:11px 0}.row,.tabs,.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{position:sticky;top:0;z-index:10;background:#0c0d0f;padding:8px 0;overflow:auto;flex-wrap:nowrap}.tabs button,.btn{border:0;border-radius:10px;padding:10px 12px;background:#282c32;color:#fff;font-weight:750;white-space:nowrap}.tabs button.on,.primary{background:#e23a49!important}
+input,select{width:100%;background:#101216;color:#fff;border:1px solid #373b43;border-radius:10px;padding:10px;font-size:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lift{border-top:1px solid #2d3138;padding-top:13px;margin-top:13px}.set{display:grid;grid-template-columns:36px 1fr 1fr 70px 38px;gap:6px;align-items:center;margin:7px 0}.set input,.set select{padding:8px}.set input[type=checkbox]{width:20px;height:20px}
+.pill{display:inline-block;padding:5px 9px;border-radius:999px;background:#282c32;font-size:12px}.good{color:#73dd98}.warn{color:#ffd177}.bad{color:#ff8585}.pr{color:#ffe18a;font-weight:850}
+.hidden{display:none}.history{border-top:1px solid #2c3037;padding:10px 0}.dict button{width:100%;text-align:left;margin:6px 0}.tech{background:#202329;border:1px solid #343841;border-radius:12px;padding:12px;margin-top:10px}
+.exercise-art{width:100%;max-width:520px;max-height:360px;object-fit:contain;background:#f4f4f1;border:1px solid #4a4f57;border-radius:14px;display:block;margin:14px auto 10px;padding:10px}.credit{text-align:center;font-size:11px;color:#8f959e;margin-top:-5px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:12px}.modal.hidden{display:none}
+.modal-card{background:#17191d;border:1px solid #353942;border-radius:18px 18px 12px 12px;width:min(760px,100%);max-height:88vh;overflow:auto;padding:16px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.xbtn{font-size:24px;background:#282c32;color:#fff;border:0;border-radius:10px;padding:4px 10px}
+details.fold{background:#15171b;border:1px solid #2b2f35;border-radius:12px;padding:10px;margin:10px 0}details.fold summary{font-weight:800;cursor:pointer}.danger{background:#542027!important}.success{background:#183923;border:1px solid #2f7041;padding:10px;border-radius:10px}
+@media(max-width:620px){.grid2,.grid3{grid-template-columns:1fr}.set{grid-template-columns:30px 1fr 1fr 58px 34px}.wrap{padding:12px 10px 90px}}
+.cycle-set{display:grid;grid-template-columns:1.8rem minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0}
+.cycle-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cycle-check{display:flex;align-items:center;gap:4px;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+.cycle-set input:not([type=checkbox]){min-width:0}
+@media(max-width:390px){.cycle-set{grid-template-columns:1.2rem minmax(0,1fr)}.cycle-check{grid-column:2}}
+.cycle-target{grid-column:1/-1;font-weight:750;margin:0}
+</style></head><body><div class="wrap">
+<header><div><div class="brand">Strength Cycle</div><div class="muted">12-week strength program · Build 7</div><div id="headerSync" class="small muted" role="status"></div></div><select id="who" style="max-width:220px"></select></header>
+<div class="tabs">
+<button data-tab="home">Home</button><button data-tab="work">Workout</button><button data-tab="progress">Progress</button><button data-tab="stats">Stats</button><button data-tab="dict">Dictionary</button><button data-tab="profile">Profile</button>
+</div>
+<section id="home"></section><section id="profile" class="hidden"></section><section id="cal" class="hidden"></section><section id="work" class="hidden"></section><section id="progress" class="hidden"></section><section id="stats" class="hidden"></section><section id="dict" class="hidden"></section><section id="log" class="hidden"></section><section id="group" class="hidden"></section>
+<input id="importFile" class="hidden" type="file" accept="application/json">
+<div id="techModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><div id="techTitle" class="big"></div><div id="techMeta" class="muted small"></div></div><button id="closeTech" class="xbtn">×</button></div><div id="techBody"></div></div></div>
+</div>
+<script src="vendor/supabase-2.120.0.js"></script>
+<script src="cloud-config.js"></script>
+<script src="cloud.js"></script>
+<script src="cycle2-model.js"></script>
+<script src="cycle2-library.js"></script>
+<script src="cycle2-cloud.js"></script>
+<script src="cycle2-workout.js?v=7"></script>
+<script>
+const KEY='strength-cycle-rebuild-v1';
+const OLD=['strength-cycle-standalone-v1','strength-cycle-live-v1'];
+const mainLifts=['Back Squat','Bench Press','Trap-Bar Deadlift','Straight-Bar Overhead Press'];
+const ex={
+'Back Squat':{cat:'Main',eq:'Barbell + rack',c:['Brace before each rep','Whole foot planted','Knees track with toes','Drive the floor away'],m:['Heels lifting','Knees collapsing inward','Losing torso position'],mus:'Quads · Glutes · Adductors · Core',sub:'Hack Squat · Leg Press'},
+'Bench Press':{cat:'Main',eq:'Barbell + bench',c:['Plant feet','Set shoulder blades','Lower under control','Press up and slightly back'],m:['Bouncing off chest','Loose upper back','Feet moving'],mus:'Chest · Triceps · Front delts',sub:'Machine Chest Press · Incline DB Bench'},
+'Trap-Bar Deadlift':{cat:'Main',eq:'Trap / hex bar',c:['Stand centered','Brace before lifting','Push through floor','Finish tall'],m:['Jerking from floor','Rounding back','Leaning back at lockout'],mus:'Glutes · Quads · Hamstrings · Back',sub:'Conventional Deadlift · DB RDL'},
+'Straight-Bar Overhead Press':{cat:'Main',eq:'Barbell',c:['Brace ribs down','Start near upper chest','Press overhead','Finish tall'],m:['Excessive back lean','Loose core','Partial lockout'],mus:'Shoulders · Triceps · Upper chest',sub:'Machine Shoulder Press · DB Press'},
+'Lat Pulldown':{cat:'Back',eq:'Cable',c:['Chest tall','Drive elbows down','Control return'],m:['Swinging','Pulling behind neck','Shrugging'],mus:'Lats · Upper back · Biceps',sub:'Assisted Pull-Up · Neutral Pulldown'},
+'Seated Cable Row':{cat:'Back',eq:'Cable row',c:['Sit tall','Pull elbows back','Pause briefly','Control return'],m:['Rocking torso','Shrugging'],mus:'Upper back · Lats · Biceps',sub:'Chest-Supported Row'},
+'Chest-Supported Dumbbell Row':{cat:'Back',eq:'Incline bench + dumbbells',c:['Chest stays supported','Pull elbows back','Pause'],m:['Shrugging','Lifting chest off pad'],mus:'Upper back · Lats · Biceps',sub:'Cable Row · T-Bar Row'},
+'Seated Leg Curl':{cat:'Legs',eq:'Seated leg curl machine',c:['Keep hips stable','Curl smoothly','Control lowering'],m:['Jerking','Lifting hips'],mus:'Hamstrings',sub:'Seated Leg Curl'},
+'Leg Press':{cat:'Legs',eq:'Leg press',c:['Whole foot planted','Control depth','Knees track with toes'],m:['Hips rolling off pad','Hard knee lockout'],mus:'Quads · Glutes',sub:'Hack Squat · Belt Squat'},
+'Hack Squat':{cat:'Legs',eq:'Hack squat machine',c:['Feet planted','Control depth','Knees track with toes'],m:['Hips lifting','Knees collapsing'],mus:'Quads · Glutes',sub:'Leg Press · Belt Squat'},
+'Bulgarian Split Squat':{cat:'Legs',eq:'Bench + dumbbells',c:['Stable stance','Front foot planted','Descend under control'],m:['Too narrow stance','Pushing off rear leg'],mus:'Quads · Glutes',sub:'Reverse Lunge · Leg Press'},
+'Incline DB Bench':{cat:'Chest',eq:'Incline bench + DBs',c:['Set shoulder blades','Lower under control','Press smoothly'],m:['Bench too steep','Hard elbow flare'],mus:'Upper chest · Triceps · Shoulders',sub:'Machine Chest Press'},
+'Machine Chest Press':{cat:'Chest',eq:'Machine',c:['Set seat height','Stable shoulder blades','Control return'],m:['Shoulders rolling forward','Hard lockout'],mus:'Chest · Triceps · Shoulders',sub:'Incline DB Bench'},
+'DB Romanian Deadlift':{cat:'Posterior',eq:'Dumbbells',c:['Soft knees','Push hips back','Keep weights close','Squeeze glutes to stand'],m:['Squatting it','Rounding back'],mus:'Hamstrings · Glutes · Back',sub:'Hip Thrust'},
+'Hip Thrust':{cat:'Posterior',eq:'Bench + bar / machine',c:['Ribs down','Drive hips up','Squeeze glutes'],m:['Overarching back','Pushing from toes'],mus:'Glutes · Hamstrings',sub:'DB RDL'},
+'Rope Triceps':{cat:'Arms',eq:'Cable + rope',c:['Elbows by sides','Extend fully','Control return'],m:['Elbows drifting','Body swing'],mus:'Triceps',sub:'Overhead Cable Triceps'},
+'DB Curl':{cat:'Arms',eq:'Dumbbells',c:['Elbows quiet','Full range','Control lowering'],m:['Swinging','Shoulders taking over'],mus:'Biceps',sub:'Hammer Curl'},
+'Hammer Curl':{cat:'Arms',eq:'Dumbbells',c:['Neutral grip','Elbows steady','Control lowering'],m:['Swinging','Elbows drifting'],mus:'Biceps · Forearms',sub:'DB Curl'},
+'Lateral Raise':{cat:'Shoulders',eq:'DB / cable / machine',c:['Soft elbow','Raise smoothly','Control down'],m:['Shrugging','Swinging','Too heavy'],mus:'Side delts',sub:'Cable Lateral Raise'},
+'Plank':{cat:'Core',eq:'Floor / mat',c:['Elbows under shoulders','Brace glutes and abs','Keep a straight line head to heels','Breathe without losing brace'],m:['Hips sagging','Hips too high','Holding breath'],mus:'Core · Glutes · Shoulders',sub:'Cable Crunch · Pallof Press'},
+'Cable Crunch':{cat:'Core',eq:'Cable + rope',c:['Kneel with rope by head','Brace before moving','Curl ribs toward pelvis','Control the return'],m:['Pulling with arms','Sitting hips back','Using momentum'],mus:'Abdominals',sub:'Plank · Pallof Press'}
+};
+function baseProfile(id,name){return{id,name,accountId:'acct-'+Math.random().toString(36).slice(2)+Date.now().toString(36),start:'',weight:'',waist:'',height:'',goal:'Strength',checkins:[],cal:{},logs:[],tmHistory:[],cycles:[],activeCycle:1,applied:{},group:null,active:null,revision:1,updatedAt:new Date().toISOString()}}
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('strength-cycle-v8')||'null')}catch{}
+if(!S){for(const k of OLD){try{const o=JSON.parse(localStorage.getItem(k)||'null');if(o&&o.profiles){S={profiles:o.profiles.map((x,i)=>Object.assign(baseProfile(x.id||'p'+i,x.name||'Lifter '+(i+1)),{start:x.start||x.startDate||'',weight:x.weight||x.bodyWeight||'',waist:x.waist||'',height:x.height||'',goal:x.goal||'Strength',checkins:x.checkins||[],cal:x.cal||{},logs:x.logs||x.workoutLogs||[],tmHistory:x.tmHistory||[],applied:x.appliedBlocks||{},group:x.group||null,active:x.activeSession||null})),profileId:o.profileId||o.profiles[0].id,tab:'profile',week:o.week||1,workout:o.workout||'A'};break}}catch{}}}
+if(!S?.profiles?.length)S={profiles:[baseProfile('p1','Lifter 1'),baseProfile('p2','Lifter 2')],profileId:'p1',tab:'profile',week:1,workout:'A'};
+S.profiles.forEach(x=>{if(!Array.isArray(x.logs))x.logs=[];if(!Array.isArray(x.cycles))x.cycles=[];if(!x.activeCycle)x.activeCycle=(x.cycles.reduce((m,cy)=>Math.max(m,+(cy.number||cy.cycle_number)||0),0)||0)+1;if(!Array.isArray(x.checkins))x.checkins=[]});
+let cloudSession=null,cloudBusy=false,cloudMessage='';
+let groupHub={mine:[],available:[],requests:[],loaded:false,error:'',status:'',updatedAt:null};
+let groupStatsState={groupId:'',rows:[],loading:false,error:''};
+async function loadGroupHub(rerender=true){
+  if(!cloudSession){groupHub={mine:[],available:[],requests:[],loaded:false,error:'',status:'',updatedAt:null};return}
+  groupHub.status='Refreshing…';groupHub.error='';if(rerender)render();
+  try{
+    const [mine,available,requests]=await Promise.all([
+      window.StrengthCloud.listMyGroups(),
+      window.StrengthCloud.listJoinableGroups(),
+      window.StrengthCloud.listOwnedGroupRequests()
+    ]);
+    groupHub={mine,available,requests,loaded:true,error:'',status:'Updated just now',updatedAt:new Date().toISOString()};
+  }catch(e){
+    console.error(e);groupHub={mine:groupHub.mine||[],available:groupHub.available||[],requests:groupHub.requests||[],loaded:true,error:(e.message||'Could not load groups')+(e.code?' · '+e.code:''),status:'Refresh failed',updatedAt:groupHub.updatedAt||null};
+  }
+  if(rerender)render();
+}
+function groupHubHtml(){
+  if(!cloudSession)return '<details class="fold" open><summary>Training Groups</summary><p class="muted">Sign in to see and join cloud groups.</p></details>';
+  if(!groupHub.loaded)return '<details class="fold" open><summary>Training Groups</summary><p class="muted">Loading groups…</p></details>';
+  const mine=groupHub.mine.length?groupHub.mine.map(g=>'<div class="history"><div class="row" style="justify-content:space-between"><div><b>'+escapeHtml(g.group_name)+'</b><div class="small muted">'+escapeHtml(g.role)+' · '+g.member_count+' member'+(g.member_count==1?'':'s')+(g.role==='owner'?' · code '+g.join_code:'')+'</div></div><button class="btn danger" data-leave-group="'+g.group_id+'">Leave</button></div></div>').join(''):'<p class="muted">You are not in any groups yet.</p>';
+  const avail=groupHub.available.length?groupHub.available.map(g=>'<div class="history"><div class="row" style="justify-content:space-between"><div><b>'+escapeHtml(g.group_name)+'</b><div class="small muted">'+g.member_count+' member'+(g.member_count==1?'':'s')+'</div></div>'+(g.request_status==='pending'?'<span class="pill">Requested</span>':'<button class="btn" data-request-group="'+g.group_id+'">Ask to Join</button>')+'</div></div>').join(''):'<p class="muted">No other groups available right now.</p>';
+  const req=groupHub.requests.length?'<details class="fold"><summary>Join Requests · '+groupHub.requests.length+'</summary>'+groupHub.requests.map(r=>'<div class="history"><b>'+escapeHtml(r.requester_name)+'</b><div class="small muted">wants to join '+escapeHtml(r.group_name)+'</div><div class="buttons" style="margin-top:6px"><button class="btn primary" data-approve-request="'+r.request_id+'">Approve</button><button class="btn" data-decline-request="'+r.request_id+'">Decline</button></div></div>').join('')+'</details>':'';
+  return '<details class="fold" open><summary>Training Groups</summary>'+(cloudMessage&&/group|join|request/i.test(cloudMessage)?'<p class="'+(/could not|error|failed/i.test(cloudMessage)?'bad':'good')+'">'+escapeHtml(cloudMessage)+'</p>':'')+(groupHub.error?'<p class="bad">'+escapeHtml(groupHub.error)+'</p>':'')+'<div class="row" style="justify-content:space-between"><div><b>My Groups</b><div class="small muted">'+(groupHub.status||'')+'</div></div><button class="btn" id="refreshGroups">'+(groupHub.status==='Refreshing…'?'Refreshing…':'Refresh')+'</button></div>'+mine+'<div class="buttons" style="margin:10px 0"><button class="btn primary" id="createG">Create Group</button><button class="btn" id="joinG">Join by Code</button></div><details class="fold"><summary>Find a Group</summary>'+avail+'</details>'+req+'</details>';
+}
+function cloudAccountHtml(){
+  if(!window.StrengthCloud?.configured())return '<div class="card"><b>Cloud Sync</b><p class="muted">Cloud backend not configured yet.</p></div>';
+  if(cloudSession)return '<div class="card"><div class="row" style="justify-content:space-between"><div><b>Cloud Account</b><div class="small good">'+(cloudSession.user.email||'Signed in')+'</div></div><button class="btn" id="cloudSignOut">Sign Out</button><button class="btn" id="cloudRetry">Retry sync</button></div><p id="syncStatus" class="small muted">'+escapeHtml(cloudMessage||'Your profile, calibration, and workout history sync across devices.')+'</p></div>';
+  return '<div class="card"><b>Cloud Account</b><p class="muted">Sign in on every device to use the same profile and workout history.</p><div class="grid2"><label>Email<input id="cloudEmail" type="email" autocomplete="email"></label><label>Password<input id="cloudPass" type="password" autocomplete="current-password"></label></div><div class="buttons" style="margin-top:10px"><button class="btn primary" id="cloudSignIn">Sign In</button><button class="btn" id="cloudSignUp">Create Account</button></div><p id="syncStatus" class="small muted">'+escapeHtml(cloudMessage||'')+'</p></div>';
+}
+function p(){
+ return S.profiles.find(x => x.id === S.profileId && (!x.id.startsWith('cloud-') || x.id === 'cloud-' + cloudSession?.user.id)) ||
+   S.profiles.find(x => !x.id.startsWith('cloud-'));
+}
+function slug(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-')}
+function displayDateTime(v){return v?new Date(v).toLocaleString():'—'}
+function localDateKey(d=new Date()){const x=new Date(d),m=String(x.getMonth()+1).padStart(2,'0'),day=String(x.getDate()).padStart(2,'0');return x.getFullYear()+'-'+m+'-'+day}
+function displayDate(v){if(!v)return'—';if(/^\d{4}-\d{2}-\d{2}$/.test(String(v))){const [y,m,d]=String(v).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString()}return new Date(v).toLocaleDateString()}
+function e1rm(w,r){return w*(1+r/30)}
+function round5(n){return Math.round(n/5)*5}
+function trainingMax(v){return round5(v*.90)}
+function rirNum(v){if(v==='4+')return 4;if(v==null||String(v).trim()==='')return null;const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=4?n:null}
+function blockFor(week){return week<=4?1:week<=8?2:3}
+function rotation(week,w){
+ const b=blockFor(week);
+ if(w==='A')return b===1?['Lat Pulldown','Seated Leg Curl','Rope Triceps','Plank']:b===2?['Lat Pulldown','Seated Leg Curl','Rope Triceps','Cable Crunch']:['Lat Pulldown','Seated Leg Curl','Rope Triceps','Plank'];
+ if(w==='B')return b===1?['Seated Cable Row','Leg Press','DB Curl','Cable Crunch']:b===2?['Chest-Supported Dumbbell Row','Bulgarian Split Squat','Hammer Curl','Plank']:['Chest-Supported Dumbbell Row','Leg Press','DB Curl','Cable Crunch'];
+ return b===1?['Incline DB Bench','Leg Press','Lat Pulldown','DB Romanian Deadlift','Lateral Raise','DB Curl','Rope Triceps']:
+ b===2?['Machine Chest Press','Hack Squat','Seated Cable Row','Hip Thrust','Lateral Raise','Hammer Curl','Rope Triceps']:
+ ['Incline DB Bench','Hack Squat','Lat Pulldown','DB Romanian Deadlift','Lateral Raise','DB Curl','Rope Triceps'];
+}
+function mainScheme(week,lift){
+ if(week===1)return lift==='Trap-Bar Deadlift'?{sets:2,reps:8,pct:.60}:{sets:2,reps:8,pct:.625};
+ if(week===2)return lift==='Trap-Bar Deadlift'?{sets:3,reps:8,pct:.60}:{sets:3,reps:8,pct:.65};
+ if(week===3)return lift==='Trap-Bar Deadlift'?{sets:3,reps:6,pct:.675}:{sets:4,reps:6,pct:.70};
+ if(week===4)return lift==='Trap-Bar Deadlift'?{sets:3,reps:4,pct:.75}:{sets:3,reps:4,pct:.75};
+ if(week>=5&&week<=8){const a=[[3,8,.65],[4,6,.70],[5,4,.75],[3,10,.60]][week-5];return lift==='Trap-Bar Deadlift'?{sets:week===8?2:3,reps:a[1],pct:week===5?.60:week===6?.675:week===7?.75:.60}:{sets:a[0],reps:a[1],pct:a[2]}}
+ if(week===9)return{sets:3,reps:8,pct:lift==='Trap-Bar Deadlift'?.625:.675};
+ if(week===10)return{sets:lift==='Trap-Bar Deadlift'?3:4,reps:6,pct:lift==='Trap-Bar Deadlift'?.70:.725};
+ if(week===11)return{sets:lift==='Trap-Bar Deadlift'?3:4,reps:4,pct:.80};
+ return{sets:1,reps:'3–5',pct:.80}
+}
+function legacyPlan(week,w,patched=false){
+ const mains=w==='A'?['Back Squat','Bench Press']:w==='B'?['Trap-Bar Deadlift','Straight-Bar Overhead Press']:[];
+ const items=mains.map(name=>Object.assign({name,type:'main'},mainScheme(week,name)));
+ const accessory = rotation(week,w).map(name => !patched ? name : name === 'Incline DB Bench' ? 'Incline Barbell Bench Press' :
+   w === 'C' && name === 'Rope Triceps' ? 'Overhead Rope Triceps Extension' : w === 'C' && name === 'DB Curl' ? 'Hammer Curl' : name);
+ accessory.forEach(name=>items.push({name,type:'acc',sets:((name==='Plank'||name==='Cable Crunch')?2:(w==='C'?3:2)),reps:name==='Plank'?'30–60 sec':name==='Cable Crunch'?'10–15':'8–12',pct:0}));
+ return items;
+}
+function plan(week, day) {
+ const legacy = legacyPlan(week, day);
+ const main = legacy.filter(item => item.type === 'main');
+ const names = legacy.filter(item => item.type !== 'main' && !['Plank','Cable Crunch','DB Romanian Deadlift','Hip Thrust'].includes(item.name)).map(item => item.name);
+ if (day === 'A') names.push(week >= 9 ? 'Landmine Rotation' : 'Cable Woodchop');
+ if (day === 'B') names.push('Suitcase Carry');
+ if (day === 'C') {
+   names.splice(0,1,'Single-Arm Landmine Press');
+   names.splice(3,0,'Single-Leg RDL');
+   if (week >= 9) names.splice(0,0,'Medicine Ball Rotational Throw');
+ }
+ return [...main, ...names.map(name => cycleAccessory(name, week, day))];
+}
+function bestPrior(name,before){let b=0;for(const l of p().logs){if(before&&new Date(l.endedAt)>=new Date(before))continue;const it=(l.items||[]).find(x=>x.name===name);for(const s of (it?.skipped?[]:it?.sets||[])){const w=+s.weight,r=+s.reps;if(Cycle2.confirmed(s,it,l.format===2)&&w&&r&&r<=12)b=Math.max(b,e1rm(w,r))}}return b}
+function liftTimeline(name){
+ const out=[];
+ const addCycle=(cy,label)=>{
+   const cal=cy.cal?.[name];
+   if(cal?.e1rm)out.push({date:cal.completedAt||cy.startDate||'',value:+cal.e1rm,source:label+' Week 0'});
+   for(const l of cy.logs||[]){
+     const it=(l.items||[]).find(x=>x.name===name);if(!it||it.skipped)continue;
+     let best=0;
+     for(const s of it.sets||[]){const w=+s.weight,r=+s.reps;if(Cycle2.confirmed(s,it,l.format===2)&&w&&r&&r<=12)best=Math.max(best,e1rm(w,r))}
+     if(best)out.push({date:l.endedAt||l.startedAt,value:best,source:label+' Workout'});
+   }
+ };
+ (p().cycles||[]).forEach(cy=>addCycle({cal:cy.cal||{},logs:cy.logs||[],startDate:cy.startDate||cy.started_on||''},'Cycle '+(cy.number||cy.cycle_number)));
+ addCycle({cal:p().cal||{},logs:p().logs||[],startDate:p().start},'Cycle '+(p().activeCycle||1));
+ return out.sort((a,b)=>new Date(a.date||0)-new Date(b.date||0));
+}
+function personalLiftStat(name){
+ const t=liftTimeline(name),start=t.length?t[0].value:0;
+ let current=0,currentDate='';
+ for(const x of t){if(x.value>=current){current=x.value;currentDate=x.date}}
+ const gain=start&&current?current-start:0,pct=start?gain/start*100:0;
+ return{name,start,current,gain,pct,currentDate,timeline:t,latest:t.at(-1)?.value};
+}
+function bodySnapshot(){
+ const cs=(p().checkins||[]).filter(x=>x.weight||x.waist).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const first=cs[0]||{},last=cs[cs.length-1]||{};
+ const sw=+(first.weight||p().weight||0),cw=+(last.weight||p().weight||0);
+ const sz=+(first.waist||p().waist||0),cz=+(last.waist||p().waist||0);
+ return{startWeight:sw,currentWeight:cw,weightChange:cw&&sw?cw-sw:0,weightPct:sw&&cw?(cw-sw)/sw*100:0,startWaist:sz,currentWaist:cz,waistChange:cz&&sz?cz-sz:0,checkins:cs.length};
+}
+function signed(n,digits=0){if(!Number.isFinite(+n))return'—';const v=+n;return(v>0?'+':'')+v.toFixed(digits)}
+function pctGain(start,current){return start&&current?((current-start)/start*100):0}
+async function loadGroupStats(groupId){
+ if(!cloudSession||!groupId)return;
+ const uid = cloudSession.user.id;
+ groupStatsState={groupId,rows:groupStatsState.rows||[],loading:true,error:''};renderStats();
+ try{const rows=await window.StrengthCloud.groupStats(groupId);if(cloudSession?.user.id!==uid||groupStatsState.groupId!==groupId)return;groupStatsState={groupId,rows,loading:false,error:''}}
+ catch(e){if(cloudSession?.user.id!==uid||groupStatsState.groupId!==groupId)return;console.error(e);groupStatsState={groupId,rows:[],loading:false,error:(e.message||'Could not load group stats')+(e.code?' · '+e.code:'')}}
+ renderStats();
+}
+function groupStatsHtml(){
+ if(!cloudSession)return '<div class="card"><h2>Group Stats</h2><p class="muted">Sign in to compare stats with your training groups.</p></div>';
+ const groups=groupHub.mine||[];
+ if(!groups.length)return '<div class="card"><h2>Group Stats</h2><p class="muted">Join or create a training group first.</p></div>';
+ const gid=groupStatsState.groupId||groups[0].group_id;
+ const opts=groups.map(g=>'<option value="'+g.group_id+'" '+(g.group_id===gid?'selected':'')+'>'+escapeHtml(g.group_name)+'</option>').join('');
+ let body='';
+ if(groupStatsState.loading)body='<p class="muted">Loading scoreboard…</p>';
+ else if(groupStatsState.error)body='<p class="bad">'+escapeHtml(groupStatsState.error)+'</p>';
+ else if(!groupStatsState.rows.length)body='<p class="muted">No scoreboard data loaded yet.</p>';
+ else body=groupStatsState.rows.map(r=>{
+   const lifts=[
+    ['Squat',r.back_squat_start,Math.max(r.back_squat_current || 0,r.lifts?.['Back Squat'] || 0)],
+    ['Bench',r.bench_press_start,Math.max(r.bench_press_current || 0,r.lifts?.['Bench Press'] || 0)],
+    ['Trap Bar',r.trap_bar_deadlift_start,Math.max(r.trap_bar_deadlift_current || 0,r.lifts?.['Trap-Bar Deadlift'] || 0)],
+    ['OHP',r.overhead_press_start,Math.max(r.overhead_press_current || 0,r.lifts?.['Straight-Bar Overhead Press'] || 0)]
+   ];
+   return '<div class="card"><div class="row" style="justify-content:space-between"><div><div class="big">'+escapeHtml(r.member_name)+'</div><div class="small muted">'+r.workouts_completed+' completed · '+r.workouts_partial+' partial · '+r.workouts_skipped+' skipped</div></div>'+(r.weight_change!=null?'<span class="pill">'+signed(r.weight_change,1)+' lb body</span>':'')+'</div>'+
+    '<div class="grid2" style="margin-top:10px">'+lifts.map(x=>'<div class="history"><b>'+x[0]+'</b><div>'+((x[2]>0)?Math.round(x[2])+' lb e1RM':'—')+'</div><div class="small '+(pctGain(+x[1],+x[2])>0?'good':'muted')+'">'+(x[1]&&x[2]?signed(x[2]-x[1],0)+' lb · '+signed(pctGain(+x[1],+x[2]),1)+'%':'No baseline')+'</div></div>').join('')+'</div>'+
+    (r.waist_change!=null?'<div class="small muted">Waist change: '+signed(r.waist_change,1)+' in</div>':'')+'</div>';
+ }).join('');
+ return '<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Group Stats</h2><div class="small muted">Friendly scoreboard · estimated maxes and progress only</div></div><button class="btn" id="refreshGroupStats">Refresh</button></div><label style="display:block;margin-top:10px">Group<select id="statsGroup">'+opts+'</select></label></div>'+body;
+}
+function renderStats(){
+ const lifts=mainLifts.map(personalLiftStat),b=bodySnapshot(),logs=p().logs.filter(log => log.week > 0),archived=p().cycles||[];
+ const count = status => new Set(logs.filter(log => status.includes(log.completionReason)).map(log => Cycle2.key(log.week,log.workout))).size;
+ let h='<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">My Stats</h2><div class="small muted">Active Cycle '+(p().activeCycle||1)+'</div></div><button class="btn" id="archiveCycle">Finish Cycle & Start Next</button></div><p class="muted">Your scoreboard from Week 0 through today. Estimated maxes use the same e1RM formula as the program.</p><div class="grid2"><div class="history"><b>Completed workouts</b><div class="big">'+count(['completed','manual','timeout'])+'</div><div class="small muted">'+count(['partial'])+' partial · '+count(['skipped'])+' skipped</div></div><div class="history"><b>Calibration</b><div class="big">'+mainLifts.filter(l=>p().cal?.[l]?.e1rm).length+' / '+mainLifts.length+'</div><div class="small muted">Week 0 lifts completed</div></div></div></div>';
+ h+='<div class="card"><h3>Lift Scoreboard</h3>'+lifts.map(x=>'<div class="history"><div class="row" style="justify-content:space-between"><div><b>'+escapeHtml(x.name)+'</b><div class="small muted">'+(x.currentDate?'Best '+displayDate(x.currentDate):'No dated lift yet')+'</div></div><div style="text-align:right"><div class="big">'+(x.current?Math.round(x.current)+' lb':'—')+'</div><div class="small '+(x.gain>0?'good':'muted')+'">'+(x.start?'Best change '+signed(x.gain,0)+' lb · '+signed(x.pct,1)+'%':'No baseline')+(x.latest?' · Latest '+Math.round(x.latest)+' lb':'')+'</div></div></div><details class="fold"><summary>Estimated max history</summary>'+(x.timeline.length?x.timeline.slice().reverse().map(v=>'<div class="row" style="justify-content:space-between"><span>'+displayDate(v.date)+' · '+v.source+'</span><b>'+Math.round(v.value)+' lb</b></div>').join(''):'<p class="muted">No history yet.</p>')+'</details></div>').join('')+'</div>';
+ h+='<div class="card"><h3>Body Progress</h3><div class="grid2"><div class="history"><b>Body Weight</b><div class="big">'+(b.currentWeight?b.currentWeight+' lb':'—')+'</div><div class="small muted">'+(b.startWeight?'Start '+b.startWeight+' lb · '+signed(b.weightChange,1)+' lb · '+signed(b.weightPct,1)+'%':'Save body measurements in Profile to start tracking')+'</div></div><div class="history"><b>Waist</b><div class="big">'+(b.currentWaist?b.currentWaist+' in':'—')+'</div><div class="small muted">'+(b.startWaist?'Start '+b.startWaist+' in · '+signed(b.waistChange,1)+' in':'Save body measurements in Profile to start tracking')+'</div></div></div></div>';
+ h+='<div class="card"><h3>Cycle History</h3>'+(archived.length?archived.slice().reverse().map(cy=>'<details class="fold"><summary>Cycle '+cy.number+' · '+displayDate(cy.startDate)+' → '+displayDate(cy.endDate)+'</summary><div class="small muted">'+((cy.logs?.length)||cy.summary?.workouts||0)+' workouts archived</div>'+mainLifts.map(l=>{const s=cy.summary?.lifts?.[l];return s?'<div class="row" style="justify-content:space-between"><span>'+l+'</span><b>'+Math.round(s.best||0)+' lb e1RM</b></div>':''}).join('')+'</details>').join(''):'<p class="muted">No completed cycles yet.</p>')+'</div>';
+ h+=groupStatsHtml();
+ stats.innerHTML=h;
+ if(document.getElementById('archiveCycle'))archiveCycle.onclick=archiveCurrentCycle;
+ if(document.getElementById('statsGroup'))statsGroup.onchange=()=>loadGroupStats(statsGroup.value);
+ if(document.getElementById('refreshGroupStats'))refreshGroupStats.onclick=()=>loadGroupStats((document.getElementById('statsGroup')?.value)||groupStatsState.groupId||(groupHub.mine?.[0]?.group_id));
+ if(cloudSession&&groupHub.mine?.length&&!groupStatsState.groupId&&!groupStatsState.loading)setTimeout(()=>loadGroupStats(groupHub.mine[0].group_id),0);
+}
+function recovery(){
+ const logs=p().logs.filter(log => log.completionReason !== 'skipped' && log.week > 0).sort((a,b) => Date.parse(a.endedAt) - Date.parse(b.endedAt));if(!logs.length)return{label:'READY TO START',cls:'good',txt:'No completed workout yet.',h:null};
+ const last=logs[logs.length-1],h=(Date.now()-new Date(last.endedAt||last.savedAt||last.date))/36e5;
+ if(h<24)return{label:'REST',cls:'bad',txt:Math.round(h)+' hours since last workout.',h};
+ if(h<36)return{label:'TRAIN LIGHT',cls:'warn',txt:Math.round(h)+' hours recovered. Prefer a full rest day if possible.',h};
+ if(h>336)return{label:'RETURN',cls:'warn',txt:Math.round(h/24)+' days since last workout. Ease back in.',h};
+ return{label:'READY',cls:'good',txt:Math.round(h)+' hours since last workout.',h}
+}
+function fmt(iso){return iso?(/^\d{4}-\d{2}-\d{2}$/.test(String(iso))?displayDate(iso):new Date(iso).toLocaleString()):'—'}
+function nav(){
+ if(!['home','work','progress','stats','dict','profile'].includes(S.tab))S.tab=S.tab==='cal'?'work':S.tab==='log'?'progress':S.tab==='group'?'profile':'home';
+ who.innerHTML=S.profiles.filter(x=>!x.id.startsWith('cloud-')||x.id==='cloud-'+cloudSession?.user.id).map(x=>'<option value="'+x.id+'" '+(x.id===S.profileId?'selected':'')+'>'+escapeHtml(x.name)+'</option>').join('');
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
+ ['home','profile','work','progress','stats','dict'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==S.tab));
+ ['cal','log','group'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+}
+function renderHome(){
+ const x = p(), r = recovery(), c = mainLifts.filter(name => x.cal[name]?.tm > 0).length;
+ const n = Cycle2.next(x.logs, x.schedule, localDateKey());
+ const scheduled = Object.entries(x.schedule || {}).filter(([slot, date]) => date && !x.logs.some(log => Cycle2.key(log.week,log.workout) === slot)).sort((a,b) => a[1].localeCompare(b[1]));
+ const drafts = Object.values(draftFor(x));
+ home.innerHTML='<div class="card"><div class="muted">Recovery</div><div class="big '+r.cls+'">'+r.label+'</div><p>'+r.txt+'</p></div>'+
+ '<div class="card"><h2>Next workout</h2>' +(n ? '<p>Week '+n.week+' · Workout '+n.w+'</p><button class="btn primary" id="openNext">Open workout</button>' : '<p>No workout due today.</p>')+
+ (c<4 ? '<p>Training maxes confirmed for '+c+' of 4 main lifts.</p><button class="btn" id="openCalibration">Open calibration</button>' : '')+
+ '</div>'+(drafts.length ? '<div class="card"><h2>Resume workout</h2>'+drafts.map(d => '<button class="btn" data-resume="'+d.week+'-'+d.workout+'">Week '+d.week+' · '+d.workout+'</button>').join(' ')+'</div>' : '')+
+ (scheduled.length ? '<div class="card"><h2>Scheduled workouts</h2>'+scheduled.map(([slot,date]) =>
+ '<p><button class="btn" data-resume="'+escapeHtml(slot)+'">Week '+escapeHtml(slot.replace('-', ' · '))+' · '+displayDate(date)+'</button></p>').join('')+'</div>' : '');
+ const open = (week, day) => {editingWorkout = null; S.week = week; S.workout = day; S.tab = 'work'; persist(); render();};
+ if (n) openNext.onclick = () => open(n.week, n.w);
+ if (c<4) openCalibration.onclick = () => open(0,'A');
+ home.querySelectorAll('[data-resume]').forEach(button => button.onclick = () => {
+   const [week, day] = button.dataset.resume.split('-'); open(+week, day);
+ });
+}
+function renderProfile(){
+ const x=p();profile.innerHTML=cloudAccountHtml()+'<div class="card"><div class="grid2"><label>Name<input id="nm" value="'+escapeHtml(x.name)+'"></label><label>Program start<input id="st" type="date" value="'+escapeHtml(x.start||'')+'"></label><label>Body weight (lb)<input id="bw" value="'+escapeHtml(x.weight||'')+'" inputmode="decimal"></label><label>Waist (in)<input id="wa" value="'+escapeHtml(x.waist||'')+'" inputmode="decimal"></label><label>Height<input id="ht" value="'+escapeHtml(x.height||'')+'"></label><label>Goal<input id="go" value="'+escapeHtml(x.goal||'Strength')+'"></label></div><div class="buttons" style="margin-top:12px"><button class="btn primary" id="saveP">Save Profile</button><button class="btn" id="addP">Add Lifter</button></div></div>'+
+ '<details class="fold"><summary>Check-In History</summary>'+((x.checkins||[]).length?(x.checkins||[]).slice().reverse().map(c=>'<div class="history"><b>'+displayDate(c.date)+'</b><div class="small muted">'+(c.weight?c.weight+' lb ':'')+(c.waist?'· '+c.waist+' in waist ':'')+(c.note?'· '+c.note:'')+'</div></div>').join(''):'<p class="muted">No check-ins yet.</p>')+'</details>'+
+ groupHubHtml()+
+ '<details class="fold"><summary>Backup / Move Data</summary><p class="muted">Useful until cloud sync is connected.</p><div class="buttons"><button class="btn" id="exportP">Export This Lifter</button><button class="btn" id="exportA">Full Backup</button><button class="btn" id="importP">Import Lifter</button></div></details>';
+ saveP.onclick=()=>{x.name=nm.value.trim()||x.name;x.start=st.value;x.weight=bw.value;x.waist=wa.value;x.height=ht.value;x.goal=go.value;const today=localDateKey();const existing=x.checkins.find(z=>z.date===today);if(x.weight||x.waist){if(existing){existing.weight=x.weight;existing.waist=x.waist}else{x.checkins.push({date:today,weight:x.weight,waist:x.waist,note:'Auto check-in'})}}save();render()};
+ addP.onclick=()=>{const n=prompt('Lifter name?');if(!n)return;const q=baseProfile('p'+Date.now(),n);S.profiles.push(q);S.profileId=q.id;save();render()};
+ if(document.getElementById('createG'))createG.onclick=async()=>{const n=prompt('Group name?','Strength Crew');if(!n)return;const cc=code();try{if(!cloudSession)return alert('Sign in first.');await window.StrengthCloud.createGroup(n,cc);cloudMessage='Group created.';await loadGroupHub(false);render()}catch(e){console.error(e);cloudMessage=(e.message||'Could not create group')+(e.code?' · '+e.code:'');alert(cloudMessage);render()}};
+ if(document.getElementById('joinG'))joinG.onclick=async()=>{const cc=(prompt('Group code?')||'').trim().toUpperCase();if(!cc)return;try{if(!cloudSession)return alert('Sign in first.');await window.StrengthCloud.joinGroup(cc);cloudMessage='Joined group.';await loadGroupHub(false);render()}catch(e){console.error(e);cloudMessage=e.message||'Could not join group';render()}};
+ if(document.getElementById('refreshGroups'))refreshGroups.onclick=async()=>{refreshGroups.disabled=true;await loadGroupHub();};
+ document.querySelectorAll('[data-leave-group]').forEach(b=>b.onclick=async()=>{if(!confirm('Leave this group?'))return;try{await window.StrengthCloud.leaveGroup(b.dataset.leaveGroup);await loadGroupHub(false);render()}catch(e){cloudMessage=e.message||'Could not leave group';render()}});
+ document.querySelectorAll('[data-request-group]').forEach(b=>b.onclick=async()=>{try{await window.StrengthCloud.requestGroupJoin(b.dataset.requestGroup);cloudMessage='Join request sent.';await loadGroupHub(false);render()}catch(e){cloudMessage=e.message||'Could not request to join';render()}});
+ document.querySelectorAll('[data-approve-request]').forEach(b=>b.onclick=async()=>{try{await window.StrengthCloud.respondGroupJoinRequest(b.dataset.approveRequest,true);await loadGroupHub(false);render()}catch(e){cloudMessage=e.message||'Could not approve request';render()}});
+ document.querySelectorAll('[data-decline-request]').forEach(b=>b.onclick=async()=>{try{await window.StrengthCloud.respondGroupJoinRequest(b.dataset.declineRequest,false);await loadGroupHub(false);render()}catch(e){cloudMessage=e.message||'Could not decline request';render()}});
+ exportP.onclick=()=>download(slug(x.name)+'-strength-cycle.json',{type:'profile',profile:x});exportA.onclick=()=>download('strength-cycle-backup.json',{type:'full',state:{...S,
+   profiles:S.profiles.filter(profile => !profile.id.startsWith('cloud-') || profile.id==='cloud-'+cloudSession?.user.id)}});importP.onclick=()=>importFile.click();
+ if(document.getElementById('cloudSignIn'))cloudSignIn.onclick=()=>cloudLogin(cloudEmail.value.trim(),cloudPass.value,'signin');
+ if(document.getElementById('cloudSignUp'))cloudSignUp.onclick=()=>cloudLogin(cloudEmail.value.trim(),cloudPass.value,'signup');
+ if(document.getElementById('cloudSignOut'))cloudSignOut.onclick=cloudLogout;
+ if(cloudConflict) {
+   const recovery = document.createElement('button');
+   recovery.className = 'btn';
+   recovery.textContent = 'Keep local copy and load cloud';
+   recovery.onclick = resolveCloudConflict;
+   document.querySelector('#syncStatus')?.after(recovery);
+ }
+ if(document.getElementById('cloudRetry'))cloudRetry.onclick=async()=>{
+   if (cloudBusy) return;
+   if (!cloudReady) await openCloudAccount();
+   scheduleCloudSync();
+ };
+}
+function calibrationSets(existing){
+ const guide=[
+  {label:'Easy warm-up',guide:'10 easy reps',targetReps:10},
+  {label:'Build',guide:'6 controlled reps',targetReps:6},
+  {label:'Moderate',guide:'4 clean reps',targetReps:4},
+  {label:'Heavy',guide:'3 clean reps',targetReps:3},
+  {label:'Best clean set',guide:'2–5 reps · optional',targetReps:''}
+ ];
+ return guide.map((g,i)=>Object.assign({weight:'',reps:'',rir:'',done:false},g,(existing&&existing[i])||{}));
+}
+function calibrationResult(sets){
+ const candidates=(sets||[]).map((s,i)=>{
+   const w=+s.weight,r=+s.reps,rir=rirNum(s.rir);
+   if(!s.done||w<=0||!Number.isInteger(r)||r<2||r>6)return null;
+   return{index:i,weight:w,reps:r,rir,e1rm:e1rm(w,r)};
+ }).filter(Boolean);
+ if(!candidates.length)return null;
+ candidates.sort((a,b)=>b.e1rm-a.e1rm);
+ return candidates[0];
+}
+function week0AuxHistoryHtml(){
+ const logs=(p().logs||[]).filter(l=>+l.week===0&&l.workout==='Aux').slice().reverse();
+ if(!logs.length)return '<div class="card"><h3>Week 0 Auxiliary History</h3><p class="muted">No saved auxiliary sessions yet.</p></div>';
+ return '<div class="card"><h3>Week 0 Auxiliary History</h3>'+logs.map(l=>{
+   const rows=(l.items||[]).filter(it=>(it.sets||[]).some(s=>s.touched||s.done)).map(it=>{
+     const sets=(it.sets||[]).filter(s=>s.touched||s.done).map(s=>{
+       const w=s.weight?String(s.weight)+' lb':'';
+       const r=s.reps?String(s.reps)+(it.name==='Plank'?' sec':' reps'):'';
+       return [w,r].filter(Boolean).join(' × ');
+     }).join(' · ');
+     return '<div class="history"><div class="row" style="justify-content:space-between"><b>'+it.name+'</b><span class="small muted">RIR '+(it.rir||'—')+'</span></div><div class="small">'+sets+'</div></div>';
+   }).join('');
+   return '<details class="fold" open><summary>'+displayDateTime(l.endedAt||l.startedAt)+'</summary>'+rows+'</details>';
+ }).join('')+'</div>';
+}
+function renderWeek0(){
+ let html='<div class="card"><div class="grid2"><label>Week<select id="wk"><option selected value="0">Week 0 · Calibration</option>'+Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">Week '+(i+1)+'</option>').join('')+'</select></label><div><div class="muted small">Purpose</div><div class="big">Find an honest starting point</div></div></div><p class="muted">The app gives you rep targets, not weights. Pick the weight your body is ready for today. Add weight gradually only while the reps stay clean. You do not have to reach the final set if an earlier heavy set gives us enough information.</p><div class="history"><b>What is RIR?</b><div class="small muted"><b>RIR = Reps In Reserve</b> — how many more clean reps you honestly think you could have done when the set ended. Example: RIR 2 means you stopped with about 2 good reps left. RIR 0 means you had no clean reps left.</div></div></div>';
+ mainLifts.forEach(l=>{
+  const q=p().cal[l]||{},sets=calibrationSets(q.ramp);
+  html+='<div class="card"><div class="row" style="justify-content:space-between"><div><b>'+l+'</b><div class="small muted">You choose every weight</div></div><button class="btn" data-tech="'+l+'">ⓘ Technique</button></div>'+
+  '<div class="small muted" style="margin:10px 0">Suggested rep path: <b>10 → 6 → 4 → 3 → optional 2–5</b>. Rest longer as the weight gets heavier. Stop before form breaks down.</div>'+
+  '<div class="lift"><div class="small muted" style="display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.85fr) minmax(0,.85fr) 36px;gap:6px"><span>#</span><span>Guideline</span><span>Weight</span><span>Reps</span><span>Done</span></div>';
+  sets.forEach((rs,ri)=>{html+='<div style="display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.85fr) minmax(0,.85fr) 36px;gap:6px;align-items:center;margin:8px 0"><b>'+(ri+1)+'</b><div><b class="small">'+rs.label+'</b><div class="small muted">'+rs.guide+'</div></div><input data-rw="'+l+'" data-ri="'+ri+'" value="'+(rs.weight||'')+'" inputmode="decimal" placeholder="lb"><input data-rr="'+l+'" data-ri="'+ri+'" value="'+(rs.reps??'')+'" inputmode="numeric" placeholder="reps"><input data-rd="'+l+'" data-ri="'+ri+'" type="checkbox" '+(rs.done?'checked':'')+'></div>'});
+  html+='<label>Final calibration set RIR (optional)<select data-cal-rir="'+l+'"><option value="">—</option>'+
+    ['0','1','2','3','4+'].map(value=>'<option '+(String(q.calibrationRir)===value?'selected':'')+'>'+value+'</option>').join('')+'</select></label>';
+  const result=calibrationResult(sets);
+  html+='</div><div class="row" style="margin-top:10px"><button class="btn primary" data-cal="'+l+'">Use These Sets for Calibration</button>'+(q.tm?'<span class="pill good">Training Max '+q.tm+' lb</span>':result?'<span class="pill">Current best set: '+result.weight+' × '+result.reps+'</span>':'')+'</div>'+
+  '<p class="small muted">We save every set. For the starting strength estimate, the app uses your strongest valid set in the 2–6 rep range, then applies the conservative Training Max reduction for the 12-week plan.</p></div>';
+ });
+ html+=week0AuxHistoryHtml();
+ work.innerHTML=html;
+ wk.onchange=()=>{S.week=+wk.value;save();render()};
+ document.querySelectorAll('[data-tech]').forEach(b=>b.onclick=()=>openTech(b.dataset.tech));
+ document.querySelectorAll('[data-rw],[data-rr],[data-rir],[data-rd]').forEach(el=>{
+   const handler=()=>{
+     const l=el.dataset.rw||el.dataset.rr||el.dataset.rd,ri=+el.dataset.ri;
+     const q=p().cal[l]=p().cal[l]||{};
+     q.ramp=calibrationSets(q.ramp);
+     const row=q.ramp[ri];
+     if(el.dataset.rw!==undefined)row.weight=el.value;
+     if(el.dataset.rr!==undefined)row.reps=el.value;
+     if(el.dataset.rd!==undefined)row.done=el.checked;
+     save();
+   };
+   el.addEventListener('input',handler);el.addEventListener('change',handler);
+ });
+ document.querySelectorAll('[data-cal-rir]').forEach(el=>el.onchange=()=>{
+   const lift=el.dataset.calRir;
+   (p().cal[lift] ||= {}).calibrationRir = el.value;
+   save();
+ });
+ document.querySelectorAll('[data-cal]').forEach(b=>b.onclick=()=>{
+   const l=b.dataset.cal,q=p().cal[l]=p().cal[l]||{};
+   q.ramp=calibrationSets(q.ramp);
+   const best=calibrationResult(q.ramp);
+   if(!best)return alert('Enter at least one clean set of 2–6 reps with a weight so the app can estimate your starting strength.');
+   q.weight=best.weight;q.reps=best.reps;q.rir=Cycle2.effort(q.calibrationRir);q.e1rm=best.e1rm;q.tm=trainingMax(best.e1rm);q.calibrationSourceSet=best.index+1;q.completedAt=new Date().toISOString();
+   save();render();
+ })
+}
+const exerciseMedia={
+'Back Squat':{file:'Squats.svg',credit:'Everkinetic / Urutseg · CC BY-SA 3.0'},
+'Bench Press':{file:'Bench press 1.svg',credit:'Everkinetic · CC BY-SA 3.0'},
+'Trap-Bar Deadlift':{file:null,credit:'Approved reference found; copyright-safe replacement still pending'},
+'Straight-Bar Overhead Press':{file:'Barbell shoulder press 1.svg',credit:'Everkinetic · CC BY-SA 3.0'},
+'Lat Pulldown':{file:'Girl doing lat pulldown exercise.jpg',credit:'Tyler Read / PTPioneer · CC BY 2.0'},
+'Leg Press':{file:null,credit:'Approved reference found; license-safe matching image still under review'},
+'DB Curl':{file:'Standing-biceps-curl-1.gif',credit:'Everkinetic · CC BY-SA 3.0'},
+'Hammer Curl':{file:null,credit:'Approved reference found; exact dumbbell hammer-curl replacement still pending'},
+'Rope Triceps':{file:'Triceps pushdown with rope and cable 1.svg',credit:'Everkinetic · CC BY-SA 3.0'},
+'Incline DB Bench':{file:'Dumbbell incline bench press 2.svg',credit:'Everkinetic · CC BY-SA 3.0'},
+'Machine Chest Press':{file:'Girl doing chest press machine exercise.jpg',credit:'Tyler Read / PTPioneer · CC BY 2.0'},
+'Hack Squat':{file:'Hack squat machine 1.svg',credit:'Everkinetic · CC BY-SA 3.0'},
+'Bulgarian Split Squat':{file:'SETAF-AF conducts sergeant’s time circuit training (9082703).jpg',credit:'U.S. Army / Sgt. Kylejian Francia · Public Domain'},
+'DB Romanian Deadlift':{file:null,credit:'Approved reference found; dumbbell-specific license-safe replacement still pending'},
+'Hip Thrust':{file:null,credit:'Approved reference found; license-safe matching image still pending'},
+'Seated Cable Row':{file:'Seated cable rows 1.svg',credit:'Everkinetic · CC BY-SA 3.0'},
+'Chest-Supported Dumbbell Row':{file:null,credit:'Approved reference found; exact chest-supported dumbbell-row replacement still pending'},
+'Lateral Raise':{file:'Lateral dumbbell raises 1.svg',credit:'Everkinetic · CC BY-SA 3.0'},
+'Seated Leg Curl':{file:'Seated leg curl 1.svg',credit:'Everkinetic · CC BY-SA 3.0'},
+'Plank':{file:'Plank exercise.svg',credit:'Pk0001 · CC BY-SA 4.0'},
+'Cable Crunch':{file:null,credit:'Approved reference found; license-safe cable-crunch image still pending'}
+};
+function mediaUrl(file){return 'https://commons.wikimedia.org/wiki/Special:Redirect/file/'+encodeURIComponent(file)}
+function exerciseArt(name){
+ const m=exerciseMedia[name];
+ if(!m||!m.file)return '<div class="exercise-art" style="display:flex;align-items:center;justify-content:center;text-align:center;padding:24px"><div><b>Reference image pending</b><div class="small muted" style="margin-top:8px">We are only publishing images after license verification.</div></div></div><div class="credit">'+(m?.credit||'Image under review')+'</div>';
+ return '<img class="exercise-art" loading="lazy" src="'+mediaUrl(m.file)+'" alt="'+name+' exercise reference photo"><div class="credit">'+m.credit+'</div>';
+}
+function openTech(name){if(!Object.hasOwn(ex,name))return;const e=ex[name];techTitle.textContent=name;techMeta.textContent=e.cat+' · '+e.eq;techBody.innerHTML='<div class="tech"><b>Setup & cues</b><ul><li>'+e.c.join('</li><li>')+'</li></ul><b>Common mistakes</b><ul><li>'+e.m.join('</li><li>')+'</li></ul><p><b>Muscles:</b> '+e.mus+'</p><p><b>Substitutes:</b> '+e.sub+'</p><div class="small muted" style="margin-top:12px"></div></div>'+demoLink(name)+exerciseArt(name);techModal.classList.remove('hidden')}
+function renderDict(){dict.innerHTML='<div class="card"><h2>Exercise Dictionary</h2><p class="muted">Tap an exercise for the written technique first. Images are secondary references and appear below the instructions.</p></div>'+Object.keys(ex).sort().map(n=>'<div class="card"><div class="row" style="justify-content:space-between"><div><b>'+n+'</b><div class="small muted">'+ex[n].cat+' · '+ex[n].eq+'</div></div><button class="btn" data-dict="'+n+'">Technique</button></div></div>').join('');document.querySelectorAll('[data-dict]').forEach(b=>b.onclick=()=>openTech(b.dataset.dict))}
+function currentCycleSummary() {
+ const profile = p();
+ const lifts = Object.fromEntries(mainLifts.map(name => [name, {
+   start: Number(profile.cal[name]?.e1rm) || 0, best: bestPrior(name)
+ }]));
+ return {lifts, workouts: profile.logs.filter(log => log.completionReason !== 'skipped').length};
+}
+function archiveCurrentCycle() {
+ const profile = p();
+ if (!profile.logs.length && !Object.keys(profile.cal).length) return alert('This cycle has no saved training data.');
+ if (!confirm('Archive Cycle ' + profile.activeCycle + ' and open the next cycle? Saved history and drafts will stay in your backup.')) return;
+ const number = profile.activeCycle;
+ profile.cycles.push({number, startDate:profile.start, endDate:localDateKey(),
+   summary:currentCycleSummary(), cal:profile.cal, logs:profile.logs, tmHistory:profile.tmHistory,
+   applied:profile.applied, drafts:profile.drafts, schedule:profile.schedule, skippedDrafts:profile.skippedDrafts});
+ Object.assign(profile,{activeCycle:number + 1,start:'',cal:{},logs:[],tmHistory:[],applied:{},drafts:{},schedule:{},skippedDrafts:{},active:null,provisionalConfirmed:false});
+ S.week = 0; S.workout = 'A'; S.tab = 'work';
+ save(); render();
+}
+function historyHtml(logs, editable) {
+ return [...logs].sort((a,b) => Date.parse(b.endedAt) - Date.parse(a.endedAt)).map(log =>
+   '<details class="fold"><summary>Week ' + escapeHtml(log.week) + ' · Workout ' + escapeHtml(log.workout) + ' · ' +
+   (Cycle2.statuses[log.completionReason] || 'Historical') + '</summary><p>' + escapeHtml(fmt(log.endedAt)) + '</p>' +
+   (log.items || []).map(item => '<div class="history"><b>' + escapeHtml(item.name) + '</b><p>' +
+     (item.skipped ? 'Skipped' : (item.sets || []).filter(set => Cycle2.confirmed(set, item, log.format === 2)).map(set =>
+       escapeHtml(set.weight || '—') + ' lb × ' + escapeHtml(set.reps) +
+       (set.right ? ' left / ' + escapeHtml(set.right) + ' right' : '') +
+       (set.distance ? ' · ' + escapeHtml(set.distance) + ' / ' + escapeHtml(set.rightDistance) + ' ft' : '')).join(' · ') || 'Missing') +
+     (Cycle2.effort(item.rir) != null ? ' · Final RIR ' + escapeHtml(item.rir) : '') + '</p></div>').join('') +
+   (editable && log.completionReason !== 'skipped' && log.items?.length ? '<button class="btn" data-edit="' + escapeHtml(log.id) + '">Edit workout</button>' : '') + '</details>'
+ ).join('') || '<p class="muted">No workout history yet.</p>';
+}
+function renderProgress() {
+ const profile = p();
+ progress.innerHTML = '<div class="card"><h2>Cycle ' + profile.activeCycle + ' progress</h2>' +
+   mainLifts.map(name => '<div class="history"><b>' + name + '</b><div>' +
+     (profile.cal[name]?.tm ? 'Training max ' + profile.cal[name].tm + ' lb' : 'Training max pending') +
+     (bestPrior(name) ? ' · Best logged e1RM ' + Math.round(bestPrior(name)) + ' lb' : '') + '</div></div>').join('') +
+   '</div><div class="card"><h2>Workout history</h2>' + historyHtml(profile.logs, true) + '</div>' +
+   profile.cycles.map(cycle => '<details class="fold"><summary>Archived cycle ' + (cycle.number || cycle.cycle_number) + '</summary>' +
+     historyHtml(cycle.logs || [], false) + '</details>').join('');
+ progress.querySelectorAll('[data-edit]').forEach(button => button.onclick = () => editWorkout(button.dataset.edit));
+}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function download(name,obj){const b=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+importFile.onchange = async event => {
+ const file = event.target.files?.[0];
+ event.target.value = '';
+ if (!file) return;
+ try {
+   const backup = JSON.parse(await file.text());
+   const profiles = backup.type === 'profile' ? [backup.profile] : backup.type === 'full' ? backup.state?.profiles : null;
+   if (!Array.isArray(profiles) || !profiles.length || profiles.some(x => !x || !Array.isArray(x.logs))) throw new Error('Invalid profile');
+   const imports = profiles.map(source => {
+     const id = 'local-' + sessionId();
+     const base = baseProfile(id, (source.name || 'Lifter') + ' (backup)');
+     const restored = {...base,...source,id,name:base.name,accountId:base.accountId};
+     delete restored.pendingSync;
+     delete restored.cloudVersion;
+     return restored;
+   });
+   S.profiles.push(...imports);
+   S.profileId = imports[0].id;
+   editingWorkout = null;
+   persist();
+   render();
+ } catch {
+   alert('Could not import that backup.');
+ }
+};
+function render(){document.querySelector('#headerSync').textContent=cloudSession ? cloudMessage : 'Device storage';nav();renderHome();renderProfile();renderCycleWorkout();renderProgress();renderStats();renderDict()}
+who.onchange=e=>{editingWorkout=null;S.profileId=e.target.value;S.week=p().selection?.week??1;S.workout=p().selection?.workout??'A';persist();scheduleCloudSync();render()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab!=='work')editingWorkout=null;S.tab=b.dataset.tab;persist();render()});
+closeTech.onclick=()=>techModal.classList.add('hidden');techModal.onclick=e=>{if(e.target===techModal)techModal.classList.add('hidden')};
+installTechniqueLibrary();
+S.profiles.forEach(profile => {
+ if (profile.active && !profile.active.plan) profile.active.legacy = Object.values(profile.active.items || {}).some(item => item.warmups || Object.values(item.sets || {}).some(set => 'rir' in set)) ? 'patched' : true;
+});
+if (!S.profiles.some(profile => !profile.id.startsWith('cloud-'))) S.profiles.push(baseProfile('p1','Lifter 1'));
+if (S.profileId !== p().id) S.profileId = p().id;
+render();
+initCloudAuth();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
+</script></body></html>
