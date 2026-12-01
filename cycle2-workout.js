@@ -94,7 +94,7 @@ function setEntry(set, item, suggestion, path, index, warmup = false) {
   const target = [suggestion.weight > 0 ? suggestion.weight + ' lb' : '', warmup && suggestion.reps ? suggestion.reps + ' reps' : ''].filter(Boolean).join(' × ');
   const input = (field, title, mode) => '<input data-entry="' + path + ':' + field +
     '" aria-label="' + escapeHtml(title + ', set ' + index) + '" inputmode="' + mode + '" value="' +
-    escapeHtml(set[field]) + '" placeholder="' + escapeHtml(title) + '">';
+    escapeHtml(set[field] ?? (field === 'weight' && suggestion.weight > 0 ? suggestion.weight : '')) + '" placeholder="' + escapeHtml(title) + '">';
   const paired = ['per side', 'seconds per side', 'throws per side'].includes(item.unit);
   const carry = item.unit === 'seconds per side';
   const unit = carry ? 'seconds' : item.unit === 'throws per side' ? 'throws' : 'reps';
@@ -165,7 +165,7 @@ function renderCycleWorkout() {
         (item.unit ? ' ' + item.unit : ' reps') + (suggestion.weight != null && suggestion.weight !== '' ? ' · <strong>' + suggestion.weight + ' lb</strong>' : '') +
         '</p><p class="small muted">' + (suggestion.note || '') +
         (item.type === 'main' ? ' · Target ' + (S.week === 12 ? '1–2' : '2–3') + ' RIR' : '') + '</p>' +
-        (suggestion.weight > 0 && !entry.skipped ? '<p><button class="btn" data-use-load="' + index + '">Use ' + suggestion.weight + ' lb for blank working sets</button></p>' : '') +
+
         '<label><input type="checkbox" data-entry="' + index + ':skipped" ' + (entry.skipped ? 'checked' : '') + '> Skip exercise</label>' +
         (entry.skipped ? '' : ((item.warmups || []).length ? '<p><b>Warm-ups</b></p>' +
           (item.warmups.every(ramp => !ramp.weight) ? '<p class="small muted">Use an easy load or rehearse the movement, then work up to your first working set.</p>' : '') : '') +
@@ -186,23 +186,16 @@ function renderCycleWorkout() {
     if (field) {
       entry[group] ||= {};
       entry[group][index] ||= {};
-      entry[group][index][field] = value;
+      const set = entry[group][index];
+      set[field] = value;
+      if (field !== 'weight' && set.weight == null) {
+        const weight = work.querySelector('[data-entry="' + item + ':' + group + ':' + index + ':weight"]').value;
+        if (weight !== '') set.weight = weight;
+      }
     } else entry[group] = value;
     if (!editingWorkout) save();
     if (group === 'skipped') renderCycleWorkout();
   }));
-  work.querySelectorAll('[data-use-load]').forEach(button => button.onclick = () => {
-    const index = Number(button.dataset.useLoad);
-    const item = items[index];
-    const entry = (workoutDraft().items[index] ||= {});
-    entry.sets ||= {};
-    for (let i = 0; i < item.sets; i++) {
-      const set = (entry.sets[i] ||= {});
-      if (set.weight == null || set.weight === '') set.weight = String(item.recommendation.weight);
-    }
-    save();
-    renderCycleWorkout();
-  });
   work.querySelectorAll('[data-tech]').forEach(button => button.onclick = () => openTech(button.dataset.tech));
   work.querySelector('#finishWorkout').onclick = () => finishWorkout(false);
   if (editingWorkout) {
