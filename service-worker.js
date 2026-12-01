@@ -1,5 +1,5 @@
-const CACHE = 'strength-cycle-rebuild-6';
-const ASSETS = ['./vendor/supabase-2.120.0.js', './', './cycle2-model.js', './cycle2-workout.js?v=6', './cycle2-cloud.js', './cycle2-library.js', './cloud.js', './cloud-config.js', './manifest.webmanifest'];
+const CACHE = 'strength-cycle-rebuild-7';
+const ASSETS = ['./vendor/supabase-2.120.0.js', './', './cycle2-model.js', './cycle2-workout.js?v=7', './cycle2-cloud.js', './cycle2-library.js', './cloud.js', './cloud-config.js', './manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('strength-cycle-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())

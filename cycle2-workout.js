@@ -94,7 +94,7 @@ function setEntry(set, item, suggestion, path, index, warmup = false) {
   const target = [suggestion.weight > 0 ? suggestion.weight + ' lb' : '', warmup && suggestion.reps ? suggestion.reps + ' reps' : ''].filter(Boolean).join(' × ');
   const input = (field, title, mode) => '<input data-entry="' + path + ':' + field +
     '" aria-label="' + escapeHtml(title + ', set ' + index) + '" inputmode="' + mode + '" value="' +
-    escapeHtml(set[field] ?? (field === 'weight' && suggestion.weight > 0 ? suggestion.weight : '')) + '" placeholder="' + escapeHtml(title) + '">';
+    escapeHtml(field === 'weight' && suggestion.weight > 0 && String(set.weight ?? '').trim() === '' ? suggestion.weight : set[field]) + '" placeholder="' + escapeHtml(title) + '">';
   const paired = ['per side', 'seconds per side', 'throws per side'].includes(item.unit);
   const carry = item.unit === 'seconds per side';
   const unit = carry ? 'seconds' : item.unit === 'throws per side' ? 'throws' : 'reps';
@@ -188,7 +188,7 @@ function renderCycleWorkout() {
       entry[group][index] ||= {};
       const set = entry[group][index];
       set[field] = value;
-      if (field !== 'weight' && set.weight == null) {
+      if (field !== 'weight' && String(set.weight ?? '').trim() === '') {
         const weight = work.querySelector('[data-entry="' + item + ':' + group + ':' + index + ':weight"]').value;
         if (weight !== '') set.weight = weight;
       }
