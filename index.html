@@ -42,7 +42,7 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 <script src="cycle2-model.js?v=8"></script>
 <script src="cycle2-library.js"></script>
 <script src="cycle2-cloud.js"></script>
-<script src="cycle2-workout.js?v=8"></script>
+<script src="cycle2-workout.js?v=9"></script>
 <script>
 const KEY='strength-cycle-rebuild-v1';
 const OLD=['strength-cycle-standalone-v1','strength-cycle-live-v1'];
@@ -255,7 +255,7 @@ function nav(){
 }
 function renderHome(){
  const x = p(), r = recovery(), c = mainLifts.filter(name => x.cal[name]?.tm > 0).length;
- const n = Cycle2.next(x.logs, x.schedule, localDateKey());
+ const n = Cycle2.next(x.logs.filter(log => Number(log.cycleNumber ?? 1) === Number(x.activeCycle || 1)), x.schedule, localDateKey());
  const scheduled = Object.entries(x.schedule || {}).filter(([slot, date]) => date && !x.logs.some(log => Cycle2.key(log.week,log.workout) === slot)).sort((a,b) => a[1].localeCompare(b[1]));
  const drafts = Object.values(draftFor(x));
  home.innerHTML='<div class="card"><div class="muted">Recovery</div><div class="big '+r.cls+'">'+r.label+'</div><p>'+r.txt+'</p></div>'+
