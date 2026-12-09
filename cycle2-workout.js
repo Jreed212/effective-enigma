@@ -16,7 +16,7 @@ function draftFor(profile) {
 }
 
 function accessoryCarryover(item) {
-  const history = Cycle2.latest(p().logs, item.name, S.week, S.workout);
+  const history = Cycle2.latest(p().logs.filter(log => Number(log.cycleNumber ?? 1) === Number(p().activeCycle || 1)), item.name, S.week, S.workout);
   return history ? Cycle2.recommend(item, history, null, S.week) : Cycle2.archivedAccessory(item, p().cycles);
 }
 
@@ -137,7 +137,7 @@ function renderCycleWorkout() {
   }
   const saved = draftFor(p())[draftKey()];
   const draft = editingWorkout || saved;
-  const existing = !editingWorkout && p().logs.find(log => +log.week === +S.week && log.workout === S.workout);
+  const existing = !editingWorkout && p().logs.find(log => Number(log.cycleNumber ?? 1) === Number(p().activeCycle || 1) && +log.week === +S.week && log.workout === S.workout);
   if (existing) {
     work.innerHTML = '<div class="card">' + slotControls() +
       '<p>' + (Cycle2.statuses[existing.completionReason] || 'Historical') + '</p>' +
