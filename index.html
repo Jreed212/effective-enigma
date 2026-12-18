@@ -153,6 +153,8 @@ function plan(week, day) {
  if (day === 'A') names.push(week >= 9 ? 'Landmine Rotation' : 'Cable Woodchop');
  if (day === 'B') names.push('Suitcase Carry');
  if (day === 'C') {
+   const tricepsIndex = names.indexOf('Rope Triceps');
+   if (tricepsIndex >= 0) names[tricepsIndex] = 'Overhead Rope Triceps Extension';
    names.splice(0,1,'Single-Arm Landmine Press');
    names.splice(3,0,'Single-Leg RDL');
    if (week >= 9) names.splice(0,0,'Medicine Ball Rotational Throw');

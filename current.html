@@ -28,7 +28,7 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 @media(max-width:390px){.cycle-set{grid-template-columns:1.2rem minmax(0,1fr)}.cycle-check{grid-column:2}}
 .cycle-target{grid-column:1/-1;font-weight:750;margin:0}
 </style></head><body><div class="wrap">
-<header><div><div class="brand">Strength Cycle</div><div class="muted">12-week strength program · Build 10</div><div id="headerSync" class="small muted" role="status"></div></div><select id="who" style="max-width:220px"></select></header>
+<header><div><div class="brand">Strength Cycle</div><div class="muted">12-week strength program · Build 11</div><div id="headerSync" class="small muted" role="status"></div></div><select id="who" style="max-width:220px"></select></header>
 <div class="tabs">
 <button data-tab="home">Home</button><button data-tab="work">Workout</button><button data-tab="progress">Progress</button><button data-tab="stats">Stats</button><button data-tab="dict">Dictionary</button><button data-tab="profile">Profile</button>
 </div>
@@ -153,6 +153,8 @@ function plan(week, day) {
  if (day === 'A') names.push(week >= 9 ? 'Landmine Rotation' : 'Cable Woodchop');
  if (day === 'B') names.push('Suitcase Carry');
  if (day === 'C') {
+   const tricepsIndex = names.indexOf('Rope Triceps');
+   if (tricepsIndex >= 0) names[tricepsIndex] = 'Overhead Rope Triceps Extension';
    names.splice(0,1,'Single-Arm Landmine Press');
    names.splice(3,0,'Single-Leg RDL');
    if (week >= 9) names.splice(0,0,'Medicine Ball Rotational Throw');

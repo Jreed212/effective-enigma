@@ -1,4 +1,4 @@
-const CACHE = 'strength-cycle-rebuild-10';
+const CACHE = 'strength-cycle-rebuild-11';
 const ASSETS = ['./vendor/supabase-2.120.0.js', './', './current.html', './cycle2-model.js?v=8', './cycle2-workout.js?v=10', './cycle2-cloud.js', './cycle2-library.js', './cloud.js', './cloud-config.js', './manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(
