@@ -4,6 +4,7 @@ const sessionId = () => typeof crypto.randomUUID === 'function' ? crypto.randomU
   Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2,'0')).join('');
 const draftKey = () => Cycle2.key(S.week, S.workout);
 let editingWorkout = null;
+const workoutIdleMs = 15 * 60 * 1000;
 
 function draftFor(profile) {
   profile.drafts ||= {};
@@ -53,6 +54,14 @@ function finishWorkout(skip) {
   const saved = draftFor(profile)[draftKey()];
   if (!skip && !editingWorkout && !saved) return alert('Confirm at least one working set before finishing, or skip the workout.');
   const draft = editingWorkout || workoutDraft();
+  if (!saveWorkoutLog(profile, draft, skip)) return;
+  editingWorkout = null;
+  save();
+  S.tab = 'progress';
+  render();
+}
+
+function saveWorkoutLog(profile, draft, skip, autoSaved = false) {
   const previous = profile.logs.find(log => log.id === draft.id);
   const items = draft.plan.map((item, index) => {
     const entry = draft.items[index] || {};
@@ -64,21 +73,39 @@ function finishWorkout(skip) {
       skipped: !!entry.skipped, warmups: Object.values(entry.warmups || {})};
   });
   const status = skip ? 'skipped' : Cycle2.classify(items);
-  if (!status) return alert('Confirm at least one working set before finishing, or skip the workout.');
-  if (status === 'partial' && !confirm('Save this workout as partial?')) return;
+  if (!status) {
+    if (!autoSaved) alert('Confirm at least one working set before finishing, or skip the workout.');
+    return false;
+  }
+  if (!autoSaved && status === 'partial' && !confirm('Save this workout as partial?')) return false;
   const now = new Date().toISOString();
+  const endedAt = autoSaved ? draft.lastActivityAt : now;
   const existing = profile.logs.find(log => log.id === draft.id && log.completionReason !== 'skipped');
   const log = {...existing, id: draft.id, format: 2, cycleNumber: profile.activeCycle, week: draft.week,
-    workout: draft.workout, startedAt: draft.startedAt, endedAt: existing?.endedAt || now, updatedAt: now,
-    durationMinutes: existing?.durationMinutes ?? Math.max(0, Math.round((Date.parse(now) - Date.parse(draft.startedAt)) / 60000)),
-    completionReason: status, items: skip ? [] : items};
+    workout: draft.workout, startedAt: draft.startedAt, endedAt: existing?.endedAt || endedAt, updatedAt: now,
+    durationMinutes: existing?.durationMinutes ?? Math.max(0, Math.round((Date.parse(endedAt) - Date.parse(draft.startedAt)) / 60000)),
+    completionReason: status, autoSaved: autoSaved || existing?.autoSaved || false, items: skip ? [] : items};
   profile.logs = [...profile.logs.filter(entry => entry.id !== log.id), log];
-  if (!editingWorkout || profile.skippedDrafts?.[draft.id]) delete draftFor(profile)[draftKey()];
+  const key = Cycle2.key(draft.week, draft.workout);
+  if (profile.drafts?.[key]?.id === draft.id) delete profile.drafts[key];
   if (profile.skippedDrafts) delete profile.skippedDrafts[draft.id];
-  editingWorkout = null;
-  save();
-  S.tab = 'progress';
-  render();
+  return true;
+}
+
+function autoSaveInactiveWorkouts(now = Date.now()) {
+  const profile = p();
+  let saved = false;
+  for (const draft of Object.values(profile.drafts || {})) {
+    const lastInput = Date.parse(draft.lastActivityAt);
+    if (!draft.plan || !Number.isFinite(lastInput) || now - lastInput < workoutIdleMs) continue;
+    if (profile.logs.some(log => +log.week === +draft.week && log.workout === draft.workout)) continue;
+    // Keep untouched, warm-up-only, and unconfirmed workouts available as drafts.
+    if (saveWorkoutLog(profile, draft, false, true)) saved = true;
+  }
+  if (saved) {
+    save();
+    if (!editingWorkout) render();
+  }
 }
 
 function editWorkout(id) {
@@ -201,7 +228,10 @@ function renderCycleWorkout() {
         if (weight !== '') set.weight = weight;
       }
     } else entry[group] = value;
-    if (!editingWorkout) save();
+    if (!editingWorkout) {
+      active.lastActivityAt = new Date().toISOString();
+      save();
+    }
     if (group === 'skipped') renderCycleWorkout();
   }));
   work.querySelectorAll('[data-tech]').forEach(button => button.onclick = () => openTech(button.dataset.tech));

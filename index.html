@@ -42,7 +42,7 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
 <script src="cycle2-model.js?v=8"></script>
 <script src="cycle2-library.js"></script>
 <script src="cycle2-cloud.js"></script>
-<script src="cycle2-workout.js?v=9"></script>
+<script src="cycle2-workout.js?v=10"></script>
 <script>
 const KEY='strength-cycle-rebuild-v1';
 const OLD=['strength-cycle-standalone-v1','strength-cycle-live-v1'];
@@ -149,7 +149,7 @@ function legacyPlan(week,w,patched=false){
 function plan(week, day) {
  const legacy = legacyPlan(week, day);
  const main = legacy.filter(item => item.type === 'main');
- const names = legacy.filter(item => item.type !== 'main' && !['Plank','Cable Crunch','DB Romanian Deadlift','Hip Thrust'].includes(item.name)).map(item => item.name);
+ const names = legacy.filter(item => item.type !== 'main' && !['Plank','Cable Crunch','DB Romanian Deadlift','Hip Thrust'].includes(item.name)).map(item => day === 'C' && item.name === 'DB Curl' ? 'Hammer Curl' : item.name);
  if (day === 'A') names.push(week >= 9 ? 'Landmine Rotation' : 'Cable Woodchop');
  if (day === 'B') names.push('Suitcase Carry');
  if (day === 'C') {
@@ -436,7 +436,7 @@ function archiveCurrentCycle() {
 function historyHtml(logs, editable) {
  return [...logs].sort((a,b) => Date.parse(b.endedAt) - Date.parse(a.endedAt)).map(log =>
    '<details class="fold"><summary>Week ' + escapeHtml(log.week) + ' · Workout ' + escapeHtml(log.workout) + ' · ' +
-   (Cycle2.statuses[log.completionReason] || 'Historical') + '</summary><p>' + escapeHtml(fmt(log.endedAt)) + '</p>' +
+   (Cycle2.statuses[log.completionReason] || 'Historical') + (log.autoSaved ? ' · Auto-saved' : '') + '</summary><p>' + escapeHtml(fmt(log.endedAt)) + '</p>' +
    (log.items || []).map(item => '<div class="history"><b>' + escapeHtml(item.name) + '</b><p>' +
      (item.skipped ? 'Skipped' : (item.sets || []).filter(set => Cycle2.confirmed(set, item, log.format === 2)).map(set =>
        escapeHtml(set.weight || '—') + ' lb × ' + escapeHtml(set.reps) +
@@ -495,6 +495,10 @@ S.profiles.forEach(profile => {
 if (!S.profiles.some(profile => !profile.id.startsWith('cloud-'))) S.profiles.push(baseProfile('p1','Lifter 1'));
 if (S.profileId !== p().id) S.profileId = p().id;
 render();
-initCloudAuth();
+initCloudAuth().then(autoSaveInactiveWorkouts);
+setInterval(autoSaveInactiveWorkouts, 1000);
+document.addEventListener('visibilitychange', () => {
+ if (!document.hidden) autoSaveInactiveWorkouts();
+});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
 </script></body></html>
